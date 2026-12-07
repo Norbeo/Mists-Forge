@@ -35,7 +35,7 @@ for art, f, wh in MONS:
         ax, ay, _ = feet(np.asarray(im)); name = f"mon_{art}_{pose}"
         im.save(f"{R}assets/{name}.webp", "WEBP", quality=86, method=6); meta[name] = {"w": im.width, "h": im.height, "ax": ax, "ay": ay, "wh": wh, "ref": 420}
 # compagnons : (id, fichier, hauteur dans la mine)
-for pid, f, wh in [("loup", "p_loup", 20), ("corbeau", "p_cor", 15), ("chouette", "p_chou", 17)]:
+for pid, f, wh in [("loup", "p_loup", 20), ("corbeau", "p_cor", 15), ("chouette", "p_chou", 17), ("chat", "p_chat", 16), ("salamandre", "p_sal", 10), ("drake", "p_dr", 22)]:
     ref = Image.open(f"{R}art/cut/{f}_rest.webp"); k = 300 / ref.height
     for pose in ("rest", "atk"):
         im = Image.open(f"{R}art/cut/{f}_{pose}.webp").convert("RGBA"); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
