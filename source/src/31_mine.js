@@ -324,9 +324,9 @@ function drawUnit(x, u, v, t, dt) {
     drawPaint(x, nm, 0, 0, s, flip, al);
     if (v.flash > 0) drawPaint(x, nm, 0, 0, s, flip, v.flash * .8 * al, paintWhite(nm));
     x.restore(); topY = yy - 36;
-  } else if (u.kind === "foe" && paintImg("mon_" + MONSTERS[u.foe].art + "_rest")) {
-    // monstre peint : pose d'attaque pendant le coup
-    const art = MONSTERS[u.foe].art, nm = "mon_" + art + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
+  } else if ((u.kind === "foe" && paintImg("mon_" + MONSTERS[u.foe].art + "_rest")) || (u.kind === "pet" && paintImg("pet_" + u.pet + "_rest"))) {
+    // monstre ou compagnon peint : pose d'attaque pendant le coup
+    const base = u.kind === "pet" ? "pet_" + u.pet : "mon_" + MONSTERS[u.foe].art, nm = base + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
     const yy = py + bob + 1;
     drawPaint(x, nm, px, yy, s, face < 0, al);
     if (v.flash > 0) drawPaint(x, nm, px, yy, s, face < 0, v.flash * .8 * al, paintWhite(nm));

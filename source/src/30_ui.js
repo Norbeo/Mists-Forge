@@ -193,9 +193,9 @@ function paintMarks(root) { root.querySelectorAll("canvas[data-cv]").forEach(c =
     const sc = Math.min(c.width * .92 / m.w, (c.height - 4) / m.h); drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 3, sc, false); return true; };
   if (k === "arm" && !putPaint(smithPaint("rest", +v))) put(smithPix(smithLook(+v), "idle"));
   if (k === "smith" && !putPaint(smithPaint("rest"))) put(smithPix(smithLook(), "idle"));
-  if (k === "pet") put(petPix(v, 0));
+  if (k === "pet" && !putPaint("pet_" + v + "_rest")) put(petPix(v, 0));
   if (k === "crest") put(crestPix({ f: +v, c: +w2 }));
-  if (k === "foe") put(foeArt(v, 0));
+  if (k === "foe" && !putPaint("mon_" + v + "_rest")) put(foeArt(v, 0));
   if (k === "wpn") put(spr("wpnico|" + v + "|" + w2, 30, 30, g => drawWeapon(g, v, 8, 22, -45 * Math.PI / 180, WPN_MET[+w2 || 0]), { ax: 15, ay: 29 }));
 }); }
 ACT.forgeOpen = () => { sheet(forgeHTML(), { mount: paintMarks, onClose: () => refreshBars() }); };
