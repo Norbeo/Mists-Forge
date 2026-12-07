@@ -27,7 +27,7 @@ an = Image.open(f"{R}art/cut/anvil.webp").convert("RGBA"); k = 300 / an.height
 an = an.resize((round(an.width * k), round(an.height * k)), Image.LANCZOS); ax, ay, _ = feet(np.asarray(an))
 an.save(f"{R}assets/anvil.webp", "WEBP", quality=88, method=6); meta["anvil"] = {"w": an.width, "h": an.height, "ax": ax, "ay": ay}
 # monstres : (art du jeu, fichier, hauteur dans la mine en pixels du monde)
-MONS = [("rat", "m_rat", 15), ("squelette", "m_sq", 30), ("bat", "m_bat", 20), ("goule", "m_gh", 30), ("archer_os", "m_ar", 32), ("spore", "m_sp", 21)]
+MONS = [("rat", "m_rat", 15), ("squelette", "m_sq", 30), ("bat", "m_bat", 20), ("goule", "m_gh", 30), ("archer_os", "m_ar", 32), ("spore", "m_sp", 21), ("araignee", "m_spi", 20), ("spectre", "m_spe", 32), ("cultiste", "m_cu", 32)]
 for art, f, wh in MONS:
     ref = Image.open(f"{R}art/cut/{f}_rest.webp"); k = 420 / ref.height
     for pose, src in (("rest", "rest"), ("atk", "atk")):
