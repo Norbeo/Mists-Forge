@@ -2,7 +2,8 @@
  "_note": "Illustrations Canva de La Forge des Brumes : identifiants de média Canva, document d'export DAHY2f_BlCc (une page 1920×1080 par planche, export png pro 3840).",
  "export_doc": "DAHY2f_BlCc",
  "bg": {
-  "forge": "MAHY1KUIR5Y"
+  "forge": "MAHY1KUIR5Y",
+  "forge_page": 8
  },
  "smith": {
   "forgeron_a": {
@@ -67,6 +68,15 @@
    ],
    "split": "1420",
    "note": "pas 1 et pas 2 encore identiques (Canva recopie la référence)"
+  },
+  "argent": {
+   "media": "MAHdDGxCovI",
+   "page": 7,
+   "files": [
+    "a_rest",
+    "a_up",
+    "a_hit"
+   ]
   }
  }
 }
