@@ -326,7 +326,7 @@ function drawUnit(x, u, v, t, dt) {
     x.restore(); topY = yy - 36;
   } else if (u.kind === "foe" && paintImg("mon_" + MONSTERS[u.foe].art + "_rest")) {
     // monstre peint : pose d'attaque pendant le coup
-    const art = MONSTERS[u.foe].art, nm = "mon_" + art + "_" + (v.pose === "strike" ? "atk" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
+    const art = MONSTERS[u.foe].art, nm = "mon_" + art + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
     const yy = py + bob + 1;
     drawPaint(x, nm, px, yy, s, face < 0, al);
     if (v.flash > 0) drawPaint(x, nm, px, yy, s, face < 0, v.flash * .8 * al, paintWhite(nm));
