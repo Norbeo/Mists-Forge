@@ -25,10 +25,6 @@
    "media": "MAHdAZHLS7Q",
    "page": 3,
    "files": [
-    "smith_p0",
-    "smith_p1",
-    "smith_p2",
-    "smith_p3",
     "anvil"
    ],
    "poses": [
@@ -38,7 +34,26 @@
     "touché",
     "enclume"
    ],
-   "note": "même échelle (cut à 50 % de l'export 3840) ; tête du marteau en frappe ≈ (+66,-178) px depuis les pieds à l'échelle 0,32"
+   "note": "ancienne planche : seule l'enclume est gardée"
+  },
+  "cuir": {
+   "media": "MAHdAa-Q10s",
+   "page": 4,
+   "files": [
+    "c_rest",
+    "c_up",
+    "c_hit",
+    "c_walk1",
+    "c_walk2"
+   ],
+   "poses": [
+    "repos",
+    "marteau levé",
+    "frappe",
+    "pas 1",
+    "pas 2"
+   ],
+   "split": "split.py poses_cuir2.png ... 1417"
   }
  }
 }
