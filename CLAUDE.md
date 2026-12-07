@@ -35,3 +35,9 @@ Pixel art sombre **dessiné par le code** (rien de Couronne de Cendres) : petits
 
 ## Commits
 Auteur `Norbeo`, terminer par : Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+## Art Canva (déc. 2026) — leçons
+- Document d'export : DAHY2f_BlCc (une page 1920×1080 par planche, export png pro 3840) ; ids et fichiers dans source/art/canva.json ; découpe source/art/tools/split.py puis cut.py (ISNet, ash-crown/source/art/pipeline).
+- Forgeron : planches de poses repos / marteau levé / frappe par armure (cuir et fer faits, argent et âme à faire). Pose « touché » abandonnée : le coup reçu est rendu par le code (flash, recul, secousse).
+- MARCHE : Canva dessine toujours le même pas, même avec les jambes décrites et sans référence de pose (3 essais ratés, crédits gâchés). Ne plus relancer de planche de marche ; le pas sera fait dans le code (alterner une foulée et le repos + rebond) jusqu'à nouvel ordre de l'utilisateur.
+- Ne pas dépenser un crédit pour retenter une même erreur : proposer d'abord une solution sans crédit.
