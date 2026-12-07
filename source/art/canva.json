@@ -54,6 +54,19 @@
     "pas 2"
    ],
    "split": "split.py poses_cuir2.png ... 1417"
+  },
+  "fer": {
+   "media": "MAHdCWh3XTg",
+   "page": 5,
+   "files": [
+    "f_rest",
+    "f_up",
+    "f_hit",
+    "f_walk1",
+    "f_walk2"
+   ],
+   "split": "1420",
+   "note": "pas 1 et pas 2 encore identiques (Canva recopie la référence)"
   }
  }
 }
