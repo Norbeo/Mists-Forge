@@ -78,5 +78,16 @@
     "a_hit"
    ]
   }
+ },
+ "monstres": {
+  "planche1": {
+   "media": "MAHdDNRPQJw",
+   "page": 10,
+   "files": [
+    "m_rat_*",
+    "m_sq_*",
+    "m_bat_*"
+   ]
+  }
  }
 }

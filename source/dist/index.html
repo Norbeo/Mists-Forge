@@ -112,7 +112,7 @@ p{margin:6px 0;line-height:1.45}.dim{color:var(--dim)}.small{font-size:13px}.goo
 <div id="sheet" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <script>window.FB_SW = 1;</script><script>
-if (typeof window !== "undefined") { window.PAINT_META = {"smith_0_rest":{"w":268,"h":640,"ax":137,"ay":636},"smith_0_up":{"w":323,"h":765,"ax":161,"ay":761},"smith_0_hit":{"w":364,"h":576,"ax":173,"ay":572,"hx":348,"hy":284},"smith_1_rest":{"w":263,"h":640,"ax":136,"ay":636},"smith_1_up":{"w":323,"h":753,"ax":161,"ay":749},"smith_1_hit":{"w":364,"h":572,"ax":173,"ay":568,"hx":348,"hy":281},"smith_2_rest":{"w":285,"h":640,"ax":142,"ay":636},"smith_2_up":{"w":369,"h":739,"ax":184,"ay":735},"smith_2_hit":{"w":403,"h":586,"ax":198,"ay":582,"hx":387,"hy":281},"smith_3_rest":{"w":319,"h":640,"ax":163,"ay":636},"smith_3_up":{"w":433,"h":770,"ax":216,"ay":766},"smith_3_hit":{"w":462,"h":585,"ax":230,"ay":581,"hx":439,"hy":311},"anvil":{"w":213,"h":300,"ax":101,"ay":296},"bg_forge":{"w":1080,"h":1920,"anvil":[0.43,0.41]}}; window.ART_V = "0bd6e83c"; }
+if (typeof window !== "undefined") { window.PAINT_META = {"smith_0_rest":{"w":268,"h":640,"ax":137,"ay":636},"smith_0_up":{"w":323,"h":765,"ax":161,"ay":761},"smith_0_hit":{"w":364,"h":576,"ax":173,"ay":572,"hx":348,"hy":284},"smith_1_rest":{"w":263,"h":640,"ax":136,"ay":636},"smith_1_up":{"w":323,"h":753,"ax":161,"ay":749},"smith_1_hit":{"w":364,"h":572,"ax":173,"ay":568,"hx":348,"hy":281},"smith_2_rest":{"w":285,"h":640,"ax":142,"ay":636},"smith_2_up":{"w":369,"h":739,"ax":184,"ay":735},"smith_2_hit":{"w":403,"h":586,"ax":198,"ay":582,"hx":387,"hy":281},"smith_3_rest":{"w":319,"h":640,"ax":163,"ay":636},"smith_3_up":{"w":433,"h":770,"ax":216,"ay":766},"smith_3_hit":{"w":462,"h":585,"ax":230,"ay":581,"hx":439,"hy":311},"anvil":{"w":213,"h":300,"ax":101,"ay":296},"mon_rat_rest":{"w":388,"h":420,"ax":166,"ay":415,"wh":15,"ref":420},"mon_rat_atk":{"w":424,"h":439,"ax":86,"ay":433,"wh":15,"ref":420},"mon_squelette_rest":{"w":166,"h":420,"ax":77,"ay":417,"wh":30,"ref":420},"mon_squelette_atk":{"w":300,"h":384,"ax":105,"ay":381,"wh":30,"ref":420},"mon_bat_rest":{"w":188,"h":420,"ax":111,"ay":416,"wh":20,"ref":420},"mon_bat_atk":{"w":386,"h":468,"ax":195,"ay":464,"wh":20,"ref":420},"bg_forge":{"w":1080,"h":1920,"anvil":[0.43,0.41]}}; window.ART_V = "5609a616"; }
 /* ═══════════════════════ Couronne de Cendres — utilitaires ═══════════════════════ */
 "use strict";
 const HASWIN = typeof window !== "undefined" && typeof document !== "undefined";
@@ -2127,6 +2127,13 @@ function drawUnit(x, u, v, t, dt) {
     drawPaint(x, nm, 0, 0, s, flip, al);
     if (v.flash > 0) drawPaint(x, nm, 0, 0, s, flip, v.flash * .8 * al, paintWhite(nm));
     x.restore(); topY = yy - 36;
+  } else if (u.kind === "foe" && paintImg("mon_" + MONSTERS[u.foe].art + "_rest")) {
+    // monstre peint : pose d'attaque pendant le coup
+    const art = MONSTERS[u.foe].art, nm = "mon_" + art + "_" + (v.pose === "strike" ? "atk" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
+    const yy = py + bob + 1;
+    drawPaint(x, nm, px, yy, s, face < 0, al);
+    if (v.flash > 0) drawPaint(x, nm, px, yy, s, face < 0, v.flash * .8 * al, paintWhite(nm));
+    topY = yy - m.wh;
   } else {
     blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
     if (v.flash > 0) blit(x, whiteSpr(sp), px, py + bob + (big ? 2 : 1), 1, face < 0, v.flash * .8 * al);

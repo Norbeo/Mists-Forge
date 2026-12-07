@@ -26,6 +26,14 @@ for arm, p in SETS.items():
 an = Image.open(f"{R}art/cut/anvil.webp").convert("RGBA"); k = 300 / an.height
 an = an.resize((round(an.width * k), round(an.height * k)), Image.LANCZOS); ax, ay, _ = feet(np.asarray(an))
 an.save(f"{R}assets/anvil.webp", "WEBP", quality=88, method=6); meta["anvil"] = {"w": an.width, "h": an.height, "ax": ax, "ay": ay}
+# monstres : (art du jeu, fichier, hauteur dans la mine en pixels du monde)
+MONS = [("rat", "m_rat", 15), ("squelette", "m_sq", 30), ("bat", "m_bat", 20)]
+for art, f, wh in MONS:
+    ref = Image.open(f"{R}art/cut/{f}_rest.webp"); k = 420 / ref.height
+    for pose, src in (("rest", "rest"), ("atk", "atk")):
+        im = Image.open(f"{R}art/cut/{f}_{src}.webp").convert("RGBA"); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        ax, ay, _ = feet(np.asarray(im)); name = f"mon_{art}_{pose}"
+        im.save(f"{R}assets/{name}.webp", "WEBP", quality=86, method=6); meta[name] = {"w": im.width, "h": im.height, "ax": ax, "ay": ay, "wh": wh, "ref": 420}
 bg = Image.open(f"{R}art/raw/bg_forge.jpg").convert("RGB"); bg.save(f"{R}assets/bg_forge.webp", "WEBP", quality=84, method=6)
 meta["bg_forge"] = {"w": bg.width, "h": bg.height, "anvil": [0.43, 0.41]}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))

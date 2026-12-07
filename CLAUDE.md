@@ -42,3 +42,5 @@ Auteur `Norbeo`, terminer par : Co-Authored-By: Claude Opus 5.5 <noreply@anthrop
 - Colorations testées (aperçu, non intégrées) : /home/claude/work/recolor.py (`zones3` cheveux/cuir/métal + `ramp`/`tint`) — REFUSÉES par l'utilisateur (« ça va pas du tout ») : ne pas recolorer les images peintes. Pose « touché » abandonnée : le coup reçu est rendu par le code (flash, recul, secousse).
 - MARCHE : Canva dessine toujours le même pas, même avec les jambes décrites et sans référence de pose (3 essais ratés, crédits gâchés). Ne plus relancer de planche de marche ; le pas sera fait dans le code (alterner une foulée et le repos + rebond) jusqu'à nouvel ordre de l'utilisateur.
 - Ne pas dépenser un crédit pour retenter une même erreur : proposer d'abord une solution sans crédit.
+
+- Monstres peints (planche 3 monstres × repos/attaque, réf. MAHdABKkgbg pour le style) : rat, squelette, chauve-souris faits ; `MONS` dans mkgame.py → `mon_<art>_<rest|atk>` (wh = hauteur dans la mine) ; dessin dans `drawUnit`. Personnalisation du forgeron retirée (bouton blason et écran d'ouverture).
