@@ -236,6 +236,7 @@ function unitSprite(u, v) {
   const art = u.kind === "boss" ? BOSSES.find(b => b.id === u.boss).art : MONSTERS[u.foe].art;
   return foeArt(art, strike, { under: u.under });
 }
+const paintBase = u => u.kind === "pet" ? "pet_" + u.pet : u.kind === "boss" ? "mon_" + BOSSES.find(b => b.id === u.boss).art : u.kind === "foe" ? "mon_" + MONSTERS[u.foe].art : null;
 const WHITE = new Map();
 function whiteSpr(c) { let w = WHITE.get(c); if (!w) { w = whiteOf(c); w.ax = c.ax; w.ay = c.ay; WHITE.set(c, w); } return w; }
 function drawMine(x, t, dt) {
@@ -324,9 +325,10 @@ function drawUnit(x, u, v, t, dt) {
     drawPaint(x, nm, 0, 0, s, flip, al);
     if (v.flash > 0) drawPaint(x, nm, 0, 0, s, flip, v.flash * .8 * al, paintWhite(nm));
     x.restore(); topY = yy - 36;
-  } else if ((u.kind === "foe" && paintImg("mon_" + MONSTERS[u.foe].art + "_rest")) || (u.kind === "pet" && paintImg("pet_" + u.pet + "_rest"))) {
-    // monstre ou compagnon peint : pose d'attaque pendant le coup
-    const base = u.kind === "pet" ? "pet_" + u.pet : "mon_" + MONSTERS[u.foe].art, nm = base + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
+  } else if (paintBase(u) && paintImg(paintBase(u) + "_rest")) {
+    // monstre, gardien ou compagnon peint : pose d'attaque pendant le coup, arme levée quand un gardien annonce ses cases
+    const base = paintBase(u), up = u.kind === "boss" && u.intent && u.intent.tiles && PAINT_META[base + "_up"];
+    const nm = base + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : up ? "up" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
     const yy = py + bob + 1;
     drawPaint(x, nm, px, yy, s, face < 0, al);
     if (v.flash > 0) drawPaint(x, nm, px, yy, s, face < 0, v.flash * .8 * al, paintWhite(nm));
