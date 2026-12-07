@@ -128,7 +128,7 @@ function mineLong(px, py) {
   const u = unitAtXY(B, g[0], g[1]) || B.units.find(v => v.under && v.hp > 0 && v.x === g[0] && v.y === g[1]);
   if (u && u.side === "e") return unitCard(u);
   if (u && u.kind === "pet") { const P = PETS[u.pet]; return sheet(`<div class="card-foe"><canvas data-cv="pet:${u.pet}" width="132" height="110" class="px portrait"></canvas><div class="grow"><h2 style="margin:0">${P.n}</h2><div class="hpbar" style="margin-top:8px"><i style="width:${Math.round(100 * u.hp / u.hpMax)}%;background:#7ad07a"></i><span>${u.hp} / ${u.hpMax} PV</span></div><p class="small">${P.d}</p></div></div>`, { mount: paintMarks }); }
-  if (u && u.kind === "hero") return toast(`<b>${esc(S.look.name)}</b> · ${u.hp}/${runHpMax()} PV · ${heroDmg(S.run)} dégâts · ${WEAPONS[S.equip.wpn].n}`);
+  if (u && u.kind === "hero") return toast(`<b>Le forgeron</b> · ${u.hp}/${runHpMax()} PV · ${heroDmg(S.run)} dégâts · ${WEAPONS[S.equip.wpn].n}`);
   tileInfo(g[0], g[1]);
 }
 ACT.mPotion = async () => { const B = S.run.board; if (MV.busy) return; const ev = usePotion(B); if (!ev) return; MV.busy = true; sfx("heal"); await play(ev); MV.busy = false; refreshBars(); saveF(); };
