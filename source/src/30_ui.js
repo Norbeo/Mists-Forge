@@ -78,6 +78,55 @@ const FG = { fx: [], hammer: 0, lastHit: 0 };
 function forgeLay() { const dpr = SC.dpr, Wd = SC.w * dpr, Hd = SC.h * dpr, port = SC.w < SC.h; const kd = Math.max(1, Math.floor(Math.min(Wd / (port ? 124 : 160), Hd / (port ? 230 : 190)))); const w = Math.ceil(Wd / kd), h = Math.ceil(Hd / kd); return { kd, w, h, fy: Math.round(h * (port ? .56 : .62)), cx: Math.round(w / 2) }; }
 function rackKey() { return S ? WEAPON_IDS.filter(k => S.weapons[k]).map(k => WEAPONS[k].art + ":" + S.weapons[k].tier).join(",") : "marteau:0"; }
 function drawForgeScene(x, t, dt, o = {}) {
+  const bg = paintImg("bg_forge");
+  if (!bg) return drawForgeScenePix(x, t, dt, o);
+  // forge peinte : l'image couvre l'écran, l'enclume calée vers 55 % de la hauteur
+  const B = PAINT_META.bg_forge, W = SC.w, H = SC.h, port = W < H;
+  // portrait : l'image couvre l'écran ; paysage : la partie forge (enclume, forgeron) tient en hauteur, fond flou sur les côtés
+  const cover = Math.max(W / B.w, H / B.h), s = port ? cover * 1.02 : Math.min(cover, H / (.56 * B.h));
+  const ay = B.anvil[1] * B.h * s;
+  let ox = W / 2 - B.w * s * (port ? .5 : .46), oy = H * .5 - ay;
+  if (port) ox = clamp(ox, W - B.w * s, 0); oy = clamp(oy, H - B.h * s, 0);
+  x.setTransform(SC.dpr, 0, 0, SC.dpr, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.fillStyle = "#050302"; x.fillRect(0, 0, W, H);
+  if (B.w * s < W - 2) {
+    const k = W + "x" + H; if (FG.blurK !== k) { FG.blurK = k; const c = document.createElement("canvas"); c.width = 160; c.height = Math.round(160 * H / W); const g = c.getContext("2d"); const cs = Math.max(c.width / B.w, c.height / B.h); g.filter = "blur(6px) brightness(.45)"; g.drawImage(bg, (c.width - B.w * cs) / 2, (c.height - B.h * cs) * .42, B.w * cs, B.h * cs); FG.blur = c; }
+    x.drawImage(FG.blur, 0, 0, W, H);
+    const gl = x.createLinearGradient(ox - 40, 0, ox + 60, 0); gl.addColorStop(0, "rgba(5,3,2,0)"); gl.addColorStop(1, "rgba(5,3,2,.0)");
+  }
+  x.drawImage(bg, ox, oy, B.w * s, B.h * s);
+  if (B.w * s < W - 2) { // fondu des bords de l'image dans le flou
+    for (const [a, d] of [[ox, 1], [ox + B.w * s, -1]]) { const g = x.createLinearGradient(a, 0, a + d * 70, 0); g.addColorStop(0, "rgba(5,3,2,.85)"); g.addColorStop(1, "rgba(5,3,2,0)"); x.fillStyle = g; x.fillRect(Math.min(a, a + d * 70), 0, 70, H); }
+  }
+  const fire = [ox + .27 * B.w * s, oy + .33 * B.h * s], fl = .22 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
+  x.save(); x.globalCompositeOperation = "lighter"; glow(x, fire[0], fire[1], 170 * s, "#ff6a1a", fl); x.restore();
+  if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2 });
+  FG.smith = null;
+  if (o.actors !== false && S) {
+    // cycle : repos, levé, frappe, levé, frappe
+    const c = (t % 2.6), pose = c < 1 ? "rest" : c < 1.32 ? "up" : c < 1.6 ? "hit" : c < 1.92 ? "up" : c < 2.25 ? "hit" : "rest";
+    const nm = smithPaint(pose), m = PAINT_META[nm];
+    if (m && paintImg(nm)) {
+      const sc = 820 / 640 * s, tx = ox + .40 * B.w * s, ty = oy + .408 * B.h * s; // point d'impact sur l'enclume du décor
+      const hm = PAINT_META[smithPaint("hit")], fx = tx - (hm.hx - hm.ax) * sc, fy = ty + (hm.ay - hm.hy) * sc;
+      const hitNow = pose === "hit";
+      if (hitNow && !FG.hammer) { FG.hammer = 1; FG.shake = .12; for (let i = 0; i < 26; i++) { const a = Math.PI * (1 + Math.random()); FG.fx.push({ x: tx, y: ty, vx: Math.cos(a) * (60 + Math.random() * 220), vy: Math.sin(a) * (80 + Math.random() * 200), g: 520, t: 0, life: .35 + Math.random() * .45, col: Math.random() < .5 ? "#ffe08a" : "#ff9a3a", sz: 2 }); } if (t - FG.lastHit > .25) { FG.lastHit = t; if (o.sound && $("#sheet").hidden) sfx("forge"); } }
+      if (!hitNow) FG.hammer = 0;
+      let sh = 0; if (FG.shake > 0) { FG.shake -= dt; sh = (Math.random() - .5) * 3; }
+      x.save(); x.translate(sh, 0); drawPaint(x, nm, fx, fy, sc, false); x.restore();
+      x.save(); x.globalCompositeOperation = "lighter"; glow(x, tx, ty, (hitNow ? 90 : 40) * s * 2, "#ff9a3a", hitNow ? .5 : .2); x.restore();
+      FG.smith = [fx, fy, 640 * sc];
+    }
+  }
+  x.save(); x.globalCompositeOperation = "lighter";
+  for (const f of FG.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); }
+  x.restore(); FG.fx = FG.fx.filter(f => f.t < f.life);
+  const v = x.createRadialGradient(W / 2, H * .45, 60, W / 2, H * .45, Math.max(W, H) * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${o.dark || .6})`); x.fillStyle = v; x.fillRect(0, 0, W, H);
+  if (o.dim) { x.fillStyle = `rgba(0,0,0,${o.dim})`; x.fillRect(0, 0, W, H); }
+}
+function forgeTap(px, py) { const f = FG.smith; if (f && f.length === 3) { if (Math.abs(px - f[0]) < f[2] * .22 && py < f[1] && py > f[1] - f[2]) ACT.look(); return; }
+  const F = FG.lay; if (!F || !FG.smith) return; const wx = px * SC.dpr / F.kd, wy = py * SC.dpr / F.kd; if (Math.abs(wx - FG.smith[0]) < 14 && wy < FG.smith[1] + 2 && wy > FG.smith[1] - 34) ACT.look(); }
+function drawForgeScenePix(x, t, dt, o = {}) {
   const F = forgeLay(), k = F.kd; FG.lay = F;
   x.setTransform(k, 0, 0, k, 0, 0); x.imageSmoothingEnabled = false;
   const look = S ? S.look : defaultLook();
@@ -107,7 +156,7 @@ function drawForgeScene(x, t, dt, o = {}) {
   const cy0 = F.fy * k / SC.dpr, v = x.createRadialGradient(SC.w / 2, cy0 - 40, 60, SC.w / 2, cy0 - 40, Math.max(SC.w, SC.h) * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${o.dark || .7})`); x.fillStyle = v; x.fillRect(0, 0, SC.w, SC.h);
   if (o.dim) { x.fillStyle = `rgba(0,0,0,${o.dim})`; x.fillRect(0, 0, SC.w, SC.h); }
 }
-function forgeTap(px, py) { const F = FG.lay; if (!F || !FG.smith) return; const wx = px * SC.dpr / F.kd, wy = py * SC.dpr / F.kd; if (Math.abs(wx - FG.smith[0]) < 14 && wy < FG.smith[1] + 2 && wy > FG.smith[1] - 34) ACT.look(); }
+
 
 // ── la forge (écran principal) ──
 SCREENS.forge = {
@@ -139,8 +188,11 @@ function forgeHTML() {
 function canvasMark(id, w, h) { return `<canvas data-cv="${id}" width="${w}" height="${h}"></canvas>`; }
 function paintMarks(root) { root.querySelectorAll("canvas[data-cv]").forEach(c => { const [k, v, w2] = c.dataset.cv.split(":"); const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
   const put = (sp, by) => { const sc = Math.max(1, Math.floor(Math.min(c.width / sp.width, (c.height - 2) / sp.height))); blit(x, sp, Math.round(c.width / 2 - (sp.width / 2 - sp.ax) * sc), by != null ? by : c.height - 2 - (sp.height - 1 - sp.ay) * sc, sc); };
-  if (k === "arm") put(smithPix(smithLook(+v), "idle"));
-  if (k === "smith") put(smithPix(smithLook(), "idle"));
+  // forgeron peint s'il est chargé (sinon pixels, et on repeint quand l'image arrive)
+  const putPaint = nm => { const im = paintImg(nm), m = PAINT_META[nm]; if (!m) return false; if (!im) { setTimeout(() => c.isConnected && paintMarks(c.parentNode), 300); return false; }
+    const sc = Math.min(c.width * .92 / m.w, (c.height - 4) / m.h); drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 3, sc, false); return true; };
+  if (k === "arm" && !putPaint(smithPaint("rest", +v))) put(smithPix(smithLook(+v), "idle"));
+  if (k === "smith" && !putPaint(smithPaint("rest"))) put(smithPix(smithLook(), "idle"));
   if (k === "pet") put(petPix(v, 0));
   if (k === "crest") put(crestPix({ f: +v, c: +w2 }));
   if (k === "foe") put(foeArt(v, 0));
@@ -178,7 +230,7 @@ const LOOK_ROWS = [
 function lookHTML() {
   const L = S.look, first = !L.done;
   const opt = (key, val, cur, lab) => { const col = /^#/.test(lab); return `<button class="${col ? "sw" : "chip"} ${val === cur ? "on" : ""}" data-a="lk" data-v="${key}:${val}" ${col ? `style="background:${lab}" aria-label="couleur ${val + 1}"` : ""}>${col ? "" : lab}</button>`; };
-  const rows = LOOK_ROWS.map(([sec, list]) => `<h3>${sec}</h3>` + list.map(([key, n, vals]) => `<div class="lrow"><span class="ln">${n}</span><div class="lopts">${vals.map((lab, i) => opt(key, i, L[key], lab)).join("")}</div></div>`).join("")).join("");
+  const rows = smithPainted() ? `<p class="small dim center" style="margin-top:12px">Le forgeron est désormais peint à la main : visage et couleurs viendront avec les prochaines illustrations.</p>` : LOOK_ROWS.map(([sec, list]) => `<h3>${sec}</h3>` + list.map(([key, n, vals]) => `<div class="lrow"><span class="ln">${n}</span><div class="lopts">${vals.map((lab, i) => opt(key, i, L[key], lab)).join("")}</div></div>`).join("")).join("");
   const crest = `<h3>Nom et blason</h3><div class="lrow"><span class="ln">Nom</span><input id="lname" maxlength="16" value="${esc(L.name)}" autocomplete="off" spellcheck="false"></div>
     <div class="lrow"><span class="ln">Champ</span><div class="lopts">${CREST_FIELDS.map((c, i) => opt("cf", i, L.crest.f, c)).join("")}</div></div>
     <div class="lrow"><span class="ln">Meuble</span><div class="lopts">${CREST_CHARGES.map((c, i) => `<button class="chip cr ${i === L.crest.c ? "on" : ""}" data-a="lk" data-v="cc:${i}" title="${CREST_N[c]}">${crestImg({ f: L.crest.f, c: i }, 20)}</button>`).join("")}</div></div>`;

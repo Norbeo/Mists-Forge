@@ -2,7 +2,8 @@
 # Assemble le jeu : index.html (aperçu) et dist/ (appli installable)
 cd "$(dirname "$0")"
 OUT=/tmp/claude-0/cc/fb.js
-cat src/0*.js src/1*.js src/2*.js src/3*.js > $OUT && node --check $OUT || exit 1
+ARTV=$(cat assets/* 2>/dev/null | md5sum | cut -c1-8)
+{ printf 'if (typeof window !== "undefined") { window.PAINT_META = '; cat art/paint.json; printf '; window.ART_V = "%s"; }\n' "$ARTV"; cat src/0*.js src/1*.js src/2*.js src/3*.js; } > $OUT && node --check $OUT || exit 1
 PWAHEAD='<meta name="theme-color" content="#070504">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,5 +20,6 @@ rm -rf dist && mkdir -p dist
   echo "$PWAHEAD"; cat src/head.html; echo '</head><body>'; cat src/body.html
   echo '<script>window.FB_SW = 1;</script><script>'; cat $OUT; echo '</script></body></html>'; } > dist/index.html
 cp pwa/manifest.webmanifest pwa/*.png dist/ 2>/dev/null
+mkdir -p dist/assets && cp assets/*.webp dist/assets/
 sed "s/__VERSION__/$VER/" pwa/sw.template.js > dist/sw.js
 echo "build ok · $(wc -c < index.html) octets · v$VER"

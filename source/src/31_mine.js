@@ -314,15 +314,27 @@ function drawUnit(x, u, v, t, dt) {
   let face = v.face; if (u.side === "e" && hh) { const d = scrDir(hh.x - u.x, hh.y - u.y); face = d || face; v.face = face; }
   const fly = (u.kind === "foe" && MONSTERS[u.foe].fly) || u.fly, bob = fly ? Math.round(Math.sin(t * 3 + u.id) * 2) - (u.kind === "boss" ? 10 : 5) : (v.pose === "idle" && Math.sin(t * 2.6 + u.id) > .55 ? -1 : 0);
   const al = v.a * (u.st.phased ? .45 : 1);
-  blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
-  if (v.flash > 0) blit(x, whiteSpr(sp), px, py + bob + (big ? 2 : 1), 1, face < 0, v.flash * .8 * al);
+  let topY = py + bob - sp.ay + 2;
+  if (u.kind === "hero" && smithPainted()) {
+    // forgeron peint : marteau levé puis frappe ; petit rebond quand il marche
+    const pose = v.pose === "strike" ? (v.pt > .2 ? "up" : "hit") : "rest", nm = smithPaint(pose), s = 36 / 640;
+    const walk = Math.hypot(v.tgx - v.gx, v.tgy - v.gy) > .03, wb = walk ? -Math.abs(Math.sin(t * 16)) * 2.2 : 0;
+    const flip = face < 0, yy = py + 1 + wb, rot = walk ? Math.sin(t * 16) * .04 : 0;
+    x.save(); x.translate(px, yy); x.rotate(rot);
+    drawPaint(x, nm, 0, 0, s, flip, al);
+    if (v.flash > 0) drawPaint(x, nm, 0, 0, s, flip, v.flash * .8 * al, paintWhite(nm));
+    x.restore(); topY = yy - 36;
+  } else {
+    blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
+    if (v.flash > 0) blit(x, whiteSpr(sp), px, py + bob + (big ? 2 : 1), 1, face < 0, v.flash * .8 * al);
+  }
   if (u.hp <= 0) return;
   // points de vie : petits carrés sous les pieds
   const n = u.hpMax, ty = py + 4;
   if (n <= 10) { const w = n * 3 - 1; for (let i = 0; i < n; i++) { x.fillStyle = "#0c0807"; x.fillRect(px - w / 2 + i * 3 - 1 | 0, ty - 1, 4, 4); } for (let i = 0; i < n; i++) { x.fillStyle = i < u.hp ? (u.side === "e" ? "#e0503a" : "#7ad07a") : "#3a2a24"; x.fillRect(px - w / 2 + i * 3 | 0, ty, 2, 2); } }
   else { const w = big ? 30 : 20; x.fillStyle = "#0c0807"; x.fillRect(px - w / 2 - 1, ty - 1, w + 2, 4); x.fillStyle = "#3a2a24"; x.fillRect(px - w / 2, ty, w, 2); x.fillStyle = u.side === "e" ? "#e0503a" : "#7ad07a"; x.fillRect(px - w / 2, ty, Math.round(w * u.hp / n), 2); }
   if (u.side === "e") {
-    const top = py + bob - sp.ay + 2;
+    const top = topY;
     let tag = null; if (u.st.stun) tag = ["stun", "#ffd84a"]; else if (u.kind === "foe" && u.foe === "gelee") tag = [String(u.fuse), "#c8f04a"]; else if (u.intent && u.intent.type === "summon") tag = ["skull", "#c49cff"]; else if (u.st.mark) tag = ["mark", "#ff5a5a"];
     const showD = u.intent && u.intent.dmg && (u.intent.tiles || u.intent.type === "threat");
     if (showD || tag) {

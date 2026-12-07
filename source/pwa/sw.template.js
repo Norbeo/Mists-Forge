@@ -14,5 +14,5 @@ self.addEventListener("fetch", e => {
   if (url.origin !== location.origin) return;
   // page du jeu : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
   if (req.mode === "navigate") { e.respondWith(fetch(req).then(r => { caches.open(CACHE).then(c => c.put("./index.html", r.clone())); return r; }).catch(() => caches.match("./index.html"))); return; }
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok && url.pathname.includes("/assets/")) { const cl = r.clone(); caches.open(CACHE).then(c => c.put(req, cl)); } return r; })));
 });

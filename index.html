@@ -112,6 +112,7 @@ p{margin:6px 0;line-height:1.45}.dim{color:var(--dim)}.small{font-size:13px}.goo
 <div id="sheet" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <script>window.FB_SW = 1;</script><script>
+if (typeof window !== "undefined") { window.PAINT_META = {"smith_0_rest":{"w":268,"h":640,"ax":137,"ay":636},"smith_0_up":{"w":323,"h":765,"ax":161,"ay":761},"smith_0_hit":{"w":364,"h":576,"ax":173,"ay":572,"hx":348,"hy":284},"smith_1_rest":{"w":263,"h":640,"ax":136,"ay":636},"smith_1_up":{"w":323,"h":753,"ax":161,"ay":749},"smith_1_hit":{"w":364,"h":572,"ax":173,"ay":568,"hx":348,"hy":281},"smith_2_rest":{"w":285,"h":640,"ax":142,"ay":636},"smith_2_up":{"w":369,"h":739,"ax":184,"ay":735},"smith_2_hit":{"w":403,"h":586,"ax":198,"ay":582,"hx":387,"hy":281},"smith_3_rest":{"w":319,"h":640,"ax":163,"ay":636},"smith_3_up":{"w":433,"h":770,"ax":216,"ay":766},"smith_3_hit":{"w":462,"h":585,"ax":230,"ay":581,"hx":439,"hy":311},"anvil":{"w":213,"h":300,"ax":101,"ay":296},"bg_forge":{"w":1080,"h":1920,"anvil":[0.43,0.41]}}; window.ART_V = "0bd6e83c"; }
 /* ═══════════════════════ Couronne de Cendres — utilitaires ═══════════════════════ */
 "use strict";
 const HASWIN = typeof window !== "undefined" && typeof document !== "undefined";
@@ -1243,6 +1244,30 @@ function fireFrame(g, x0, y0, w, t) {
   // flammes en pixels, dessinées en direct
   for (let i = 0; i < w; i++) { const hgt = 6 + Math.abs(Math.sin(i * .9 + t * 7)) * 8 + Math.sin(i * 2.3 - t * 11) * 3; for (let j = 0; j < hgt; j++) { const k = j / hgt; g.fillStyle = k < .3 ? PAL.ember[4] : k < .6 ? PAL.ember[3] : k < .85 ? PAL.ember[2] : PAL.ember[1]; g.fillRect(x0 + i, y0 - j, 1, 1); } }
 }
+/* ═══════════════════════ Illustrations peintes (Canva) ═══════════════════════
+   Images dans assets/ ; window.PAINT_META (injecté au build) : taille et point d'appui (pieds) de chaque image.
+   Tant qu'une image n'est pas chargée, le jeu garde le dessin en pixels. */
+const PAINT_META = (HASWIN && window.PAINT_META) || {};
+const PAINT = {};
+function paintImg(name) {
+  if (!HASWIN || !PAINT_META[name]) return null;
+  let p = PAINT[name];
+  if (!p) { const im = new Image(); p = PAINT[name] = { im, ok: false }; im.onload = () => { p.ok = true; }; im.src = "assets/" + name + ".webp?v=" + (window.ART_V || 1); }
+  return p.ok ? p.im : null;
+}
+function preloadPaint() { for (const k in PAINT_META) paintImg(k); }
+const PAINT_WHITE = {};
+function paintWhite(name) { const im = paintImg(name); if (!im) return null; if (!PAINT_WHITE[name]) { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff4e0"; g.fillRect(0, 0, c.width, c.height); PAINT_WHITE[name] = c; } return PAINT_WHITE[name]; }
+// dessine l'image, pieds en (px, py), à l'échelle s (pixels écran par pixel d'image)
+function drawPaint(x, name, px, py, s, flip, alpha = 1, img) {
+  const im = img || paintImg(name), m = PAINT_META[name]; if (!im || !m) return false;
+  x.save(); x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.translate(px, py); if (flip) x.scale(-1, 1);
+  x.drawImage(im, -m.ax * s, -m.ay * s, m.w * s, m.h * s); x.restore(); return true;
+}
+// forgeron peint : armure portée, pose rest / up / hit
+const smithPaint = (pose, armor) => "smith_" + (armor != null ? armor : S ? S.equip.armor : 0) + "_" + pose;
+const smithPainted = armor => !!paintImg(smithPaint("rest", armor));
 /* ═══════════════════════ Son : effets synthétisés et musique d'ambiance ═══════════════════════ */
 const SND = { ctx: null, master: null, music: null, sfx: null, noise: null, mTimer: null, mOn: false };
 function audioInit() {
@@ -1573,6 +1598,55 @@ const FG = { fx: [], hammer: 0, lastHit: 0 };
 function forgeLay() { const dpr = SC.dpr, Wd = SC.w * dpr, Hd = SC.h * dpr, port = SC.w < SC.h; const kd = Math.max(1, Math.floor(Math.min(Wd / (port ? 124 : 160), Hd / (port ? 230 : 190)))); const w = Math.ceil(Wd / kd), h = Math.ceil(Hd / kd); return { kd, w, h, fy: Math.round(h * (port ? .56 : .62)), cx: Math.round(w / 2) }; }
 function rackKey() { return S ? WEAPON_IDS.filter(k => S.weapons[k]).map(k => WEAPONS[k].art + ":" + S.weapons[k].tier).join(",") : "marteau:0"; }
 function drawForgeScene(x, t, dt, o = {}) {
+  const bg = paintImg("bg_forge");
+  if (!bg) return drawForgeScenePix(x, t, dt, o);
+  // forge peinte : l'image couvre l'écran, l'enclume calée vers 55 % de la hauteur
+  const B = PAINT_META.bg_forge, W = SC.w, H = SC.h, port = W < H;
+  // portrait : l'image couvre l'écran ; paysage : la partie forge (enclume, forgeron) tient en hauteur, fond flou sur les côtés
+  const cover = Math.max(W / B.w, H / B.h), s = port ? cover * 1.02 : Math.min(cover, H / (.56 * B.h));
+  const ay = B.anvil[1] * B.h * s;
+  let ox = W / 2 - B.w * s * (port ? .5 : .46), oy = H * .5 - ay;
+  if (port) ox = clamp(ox, W - B.w * s, 0); oy = clamp(oy, H - B.h * s, 0);
+  x.setTransform(SC.dpr, 0, 0, SC.dpr, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.fillStyle = "#050302"; x.fillRect(0, 0, W, H);
+  if (B.w * s < W - 2) {
+    const k = W + "x" + H; if (FG.blurK !== k) { FG.blurK = k; const c = document.createElement("canvas"); c.width = 160; c.height = Math.round(160 * H / W); const g = c.getContext("2d"); const cs = Math.max(c.width / B.w, c.height / B.h); g.filter = "blur(6px) brightness(.45)"; g.drawImage(bg, (c.width - B.w * cs) / 2, (c.height - B.h * cs) * .42, B.w * cs, B.h * cs); FG.blur = c; }
+    x.drawImage(FG.blur, 0, 0, W, H);
+    const gl = x.createLinearGradient(ox - 40, 0, ox + 60, 0); gl.addColorStop(0, "rgba(5,3,2,0)"); gl.addColorStop(1, "rgba(5,3,2,.0)");
+  }
+  x.drawImage(bg, ox, oy, B.w * s, B.h * s);
+  if (B.w * s < W - 2) { // fondu des bords de l'image dans le flou
+    for (const [a, d] of [[ox, 1], [ox + B.w * s, -1]]) { const g = x.createLinearGradient(a, 0, a + d * 70, 0); g.addColorStop(0, "rgba(5,3,2,.85)"); g.addColorStop(1, "rgba(5,3,2,0)"); x.fillStyle = g; x.fillRect(Math.min(a, a + d * 70), 0, 70, H); }
+  }
+  const fire = [ox + .27 * B.w * s, oy + .33 * B.h * s], fl = .22 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
+  x.save(); x.globalCompositeOperation = "lighter"; glow(x, fire[0], fire[1], 170 * s, "#ff6a1a", fl); x.restore();
+  if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2 });
+  FG.smith = null;
+  if (o.actors !== false && S) {
+    // cycle : repos, levé, frappe, levé, frappe
+    const c = (t % 2.6), pose = c < 1 ? "rest" : c < 1.32 ? "up" : c < 1.6 ? "hit" : c < 1.92 ? "up" : c < 2.25 ? "hit" : "rest";
+    const nm = smithPaint(pose), m = PAINT_META[nm];
+    if (m && paintImg(nm)) {
+      const sc = 820 / 640 * s, tx = ox + .40 * B.w * s, ty = oy + .408 * B.h * s; // point d'impact sur l'enclume du décor
+      const hm = PAINT_META[smithPaint("hit")], fx = tx - (hm.hx - hm.ax) * sc, fy = ty + (hm.ay - hm.hy) * sc;
+      const hitNow = pose === "hit";
+      if (hitNow && !FG.hammer) { FG.hammer = 1; FG.shake = .12; for (let i = 0; i < 26; i++) { const a = Math.PI * (1 + Math.random()); FG.fx.push({ x: tx, y: ty, vx: Math.cos(a) * (60 + Math.random() * 220), vy: Math.sin(a) * (80 + Math.random() * 200), g: 520, t: 0, life: .35 + Math.random() * .45, col: Math.random() < .5 ? "#ffe08a" : "#ff9a3a", sz: 2 }); } if (t - FG.lastHit > .25) { FG.lastHit = t; if (o.sound && $("#sheet").hidden) sfx("forge"); } }
+      if (!hitNow) FG.hammer = 0;
+      let sh = 0; if (FG.shake > 0) { FG.shake -= dt; sh = (Math.random() - .5) * 3; }
+      x.save(); x.translate(sh, 0); drawPaint(x, nm, fx, fy, sc, false); x.restore();
+      x.save(); x.globalCompositeOperation = "lighter"; glow(x, tx, ty, (hitNow ? 90 : 40) * s * 2, "#ff9a3a", hitNow ? .5 : .2); x.restore();
+      FG.smith = [fx, fy, 640 * sc];
+    }
+  }
+  x.save(); x.globalCompositeOperation = "lighter";
+  for (const f of FG.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); }
+  x.restore(); FG.fx = FG.fx.filter(f => f.t < f.life);
+  const v = x.createRadialGradient(W / 2, H * .45, 60, W / 2, H * .45, Math.max(W, H) * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${o.dark || .6})`); x.fillStyle = v; x.fillRect(0, 0, W, H);
+  if (o.dim) { x.fillStyle = `rgba(0,0,0,${o.dim})`; x.fillRect(0, 0, W, H); }
+}
+function forgeTap(px, py) { const f = FG.smith; if (f && f.length === 3) { if (Math.abs(px - f[0]) < f[2] * .22 && py < f[1] && py > f[1] - f[2]) ACT.look(); return; }
+  const F = FG.lay; if (!F || !FG.smith) return; const wx = px * SC.dpr / F.kd, wy = py * SC.dpr / F.kd; if (Math.abs(wx - FG.smith[0]) < 14 && wy < FG.smith[1] + 2 && wy > FG.smith[1] - 34) ACT.look(); }
+function drawForgeScenePix(x, t, dt, o = {}) {
   const F = forgeLay(), k = F.kd; FG.lay = F;
   x.setTransform(k, 0, 0, k, 0, 0); x.imageSmoothingEnabled = false;
   const look = S ? S.look : defaultLook();
@@ -1602,7 +1676,7 @@ function drawForgeScene(x, t, dt, o = {}) {
   const cy0 = F.fy * k / SC.dpr, v = x.createRadialGradient(SC.w / 2, cy0 - 40, 60, SC.w / 2, cy0 - 40, Math.max(SC.w, SC.h) * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${o.dark || .7})`); x.fillStyle = v; x.fillRect(0, 0, SC.w, SC.h);
   if (o.dim) { x.fillStyle = `rgba(0,0,0,${o.dim})`; x.fillRect(0, 0, SC.w, SC.h); }
 }
-function forgeTap(px, py) { const F = FG.lay; if (!F || !FG.smith) return; const wx = px * SC.dpr / F.kd, wy = py * SC.dpr / F.kd; if (Math.abs(wx - FG.smith[0]) < 14 && wy < FG.smith[1] + 2 && wy > FG.smith[1] - 34) ACT.look(); }
+
 
 // ── la forge (écran principal) ──
 SCREENS.forge = {
@@ -1634,8 +1708,11 @@ function forgeHTML() {
 function canvasMark(id, w, h) { return `<canvas data-cv="${id}" width="${w}" height="${h}"></canvas>`; }
 function paintMarks(root) { root.querySelectorAll("canvas[data-cv]").forEach(c => { const [k, v, w2] = c.dataset.cv.split(":"); const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
   const put = (sp, by) => { const sc = Math.max(1, Math.floor(Math.min(c.width / sp.width, (c.height - 2) / sp.height))); blit(x, sp, Math.round(c.width / 2 - (sp.width / 2 - sp.ax) * sc), by != null ? by : c.height - 2 - (sp.height - 1 - sp.ay) * sc, sc); };
-  if (k === "arm") put(smithPix(smithLook(+v), "idle"));
-  if (k === "smith") put(smithPix(smithLook(), "idle"));
+  // forgeron peint s'il est chargé (sinon pixels, et on repeint quand l'image arrive)
+  const putPaint = nm => { const im = paintImg(nm), m = PAINT_META[nm]; if (!m) return false; if (!im) { setTimeout(() => c.isConnected && paintMarks(c.parentNode), 300); return false; }
+    const sc = Math.min(c.width * .92 / m.w, (c.height - 4) / m.h); drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 3, sc, false); return true; };
+  if (k === "arm" && !putPaint(smithPaint("rest", +v))) put(smithPix(smithLook(+v), "idle"));
+  if (k === "smith" && !putPaint(smithPaint("rest"))) put(smithPix(smithLook(), "idle"));
   if (k === "pet") put(petPix(v, 0));
   if (k === "crest") put(crestPix({ f: +v, c: +w2 }));
   if (k === "foe") put(foeArt(v, 0));
@@ -1673,7 +1750,7 @@ const LOOK_ROWS = [
 function lookHTML() {
   const L = S.look, first = !L.done;
   const opt = (key, val, cur, lab) => { const col = /^#/.test(lab); return `<button class="${col ? "sw" : "chip"} ${val === cur ? "on" : ""}" data-a="lk" data-v="${key}:${val}" ${col ? `style="background:${lab}" aria-label="couleur ${val + 1}"` : ""}>${col ? "" : lab}</button>`; };
-  const rows = LOOK_ROWS.map(([sec, list]) => `<h3>${sec}</h3>` + list.map(([key, n, vals]) => `<div class="lrow"><span class="ln">${n}</span><div class="lopts">${vals.map((lab, i) => opt(key, i, L[key], lab)).join("")}</div></div>`).join("")).join("");
+  const rows = smithPainted() ? `<p class="small dim center" style="margin-top:12px">Le forgeron est désormais peint à la main : visage et couleurs viendront avec les prochaines illustrations.</p>` : LOOK_ROWS.map(([sec, list]) => `<h3>${sec}</h3>` + list.map(([key, n, vals]) => `<div class="lrow"><span class="ln">${n}</span><div class="lopts">${vals.map((lab, i) => opt(key, i, L[key], lab)).join("")}</div></div>`).join("")).join("");
   const crest = `<h3>Nom et blason</h3><div class="lrow"><span class="ln">Nom</span><input id="lname" maxlength="16" value="${esc(L.name)}" autocomplete="off" spellcheck="false"></div>
     <div class="lrow"><span class="ln">Champ</span><div class="lopts">${CREST_FIELDS.map((c, i) => opt("cf", i, L.crest.f, c)).join("")}</div></div>
     <div class="lrow"><span class="ln">Meuble</span><div class="lopts">${CREST_CHARGES.map((c, i) => `<button class="chip cr ${i === L.crest.c ? "on" : ""}" data-a="lk" data-v="cc:${i}" title="${CREST_N[c]}">${crestImg({ f: L.crest.f, c: i }, 20)}</button>`).join("")}</div></div>`;
@@ -2040,15 +2117,27 @@ function drawUnit(x, u, v, t, dt) {
   let face = v.face; if (u.side === "e" && hh) { const d = scrDir(hh.x - u.x, hh.y - u.y); face = d || face; v.face = face; }
   const fly = (u.kind === "foe" && MONSTERS[u.foe].fly) || u.fly, bob = fly ? Math.round(Math.sin(t * 3 + u.id) * 2) - (u.kind === "boss" ? 10 : 5) : (v.pose === "idle" && Math.sin(t * 2.6 + u.id) > .55 ? -1 : 0);
   const al = v.a * (u.st.phased ? .45 : 1);
-  blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
-  if (v.flash > 0) blit(x, whiteSpr(sp), px, py + bob + (big ? 2 : 1), 1, face < 0, v.flash * .8 * al);
+  let topY = py + bob - sp.ay + 2;
+  if (u.kind === "hero" && smithPainted()) {
+    // forgeron peint : marteau levé puis frappe ; petit rebond quand il marche
+    const pose = v.pose === "strike" ? (v.pt > .2 ? "up" : "hit") : "rest", nm = smithPaint(pose), s = 36 / 640;
+    const walk = Math.hypot(v.tgx - v.gx, v.tgy - v.gy) > .03, wb = walk ? -Math.abs(Math.sin(t * 16)) * 2.2 : 0;
+    const flip = face < 0, yy = py + 1 + wb, rot = walk ? Math.sin(t * 16) * .04 : 0;
+    x.save(); x.translate(px, yy); x.rotate(rot);
+    drawPaint(x, nm, 0, 0, s, flip, al);
+    if (v.flash > 0) drawPaint(x, nm, 0, 0, s, flip, v.flash * .8 * al, paintWhite(nm));
+    x.restore(); topY = yy - 36;
+  } else {
+    blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
+    if (v.flash > 0) blit(x, whiteSpr(sp), px, py + bob + (big ? 2 : 1), 1, face < 0, v.flash * .8 * al);
+  }
   if (u.hp <= 0) return;
   // points de vie : petits carrés sous les pieds
   const n = u.hpMax, ty = py + 4;
   if (n <= 10) { const w = n * 3 - 1; for (let i = 0; i < n; i++) { x.fillStyle = "#0c0807"; x.fillRect(px - w / 2 + i * 3 - 1 | 0, ty - 1, 4, 4); } for (let i = 0; i < n; i++) { x.fillStyle = i < u.hp ? (u.side === "e" ? "#e0503a" : "#7ad07a") : "#3a2a24"; x.fillRect(px - w / 2 + i * 3 | 0, ty, 2, 2); } }
   else { const w = big ? 30 : 20; x.fillStyle = "#0c0807"; x.fillRect(px - w / 2 - 1, ty - 1, w + 2, 4); x.fillStyle = "#3a2a24"; x.fillRect(px - w / 2, ty, w, 2); x.fillStyle = u.side === "e" ? "#e0503a" : "#7ad07a"; x.fillRect(px - w / 2, ty, Math.round(w * u.hp / n), 2); }
   if (u.side === "e") {
-    const top = py + bob - sp.ay + 2;
+    const top = topY;
     let tag = null; if (u.st.stun) tag = ["stun", "#ffd84a"]; else if (u.kind === "foe" && u.foe === "gelee") tag = [String(u.fuse), "#c8f04a"]; else if (u.intent && u.intent.type === "summon") tag = ["skull", "#c49cff"]; else if (u.st.mark) tag = ["mark", "#ff5a5a"];
     const showD = u.intent && u.intent.dmg && (u.intent.tiles || u.intent.type === "threat");
     if (showD || tag) {
@@ -2063,7 +2152,7 @@ function drawUnit(x, u, v, t, dt) {
 /* ═══════════════════════ Démarrage ═══════════════════════ */
 if (HASWIN) {
   const boot = () => {
-    sceneInit(); events();
+    sceneInit(); events(); preloadPaint();
     if (window.FB_SW && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
     go("title");
     document.addEventListener("pointerdown", () => { audioInit(); if (SND.ctx && SND.ctx.state === "suspended") SND.ctx.resume(); if (!SND.mOn) musicPlay(UI.screen === "mine" && S.run ? (S.run.board.boss ? "boss" : "b" + bIdx(S.run.depth)) : "bastion"); });
