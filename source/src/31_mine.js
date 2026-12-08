@@ -242,7 +242,15 @@ function whiteSpr(c) { let w = WHITE.get(c); if (!w) { w = whiteOf(c); w.ax = c.
 function drawMine(x, t, dt) {
   const run = S.run; if (!run) return; const B = run.board, L = MV.lay; if (!L) return;
   const k = L.kd; x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false;
-  x.drawImage(caveBgPix(L.wW, L.wH, B.depth), 0, 0, L.wW * k, L.wH * k);
+  const cave = paintImg("cave_" + bIdx(B.depth));
+  if (cave) { // fond de grotte peint : couvre l'écran, centré, légère respiration de la lueur
+    // en portrait on garde les parois de roche visibles : l'image peut laisser une bande noire en haut et en bas, fondue
+    const cw = L.wW * k, ch = L.wH * k, cs = Math.max(cw / (cave.width * .68), Math.min(ch / cave.height, cw / (cave.width * .5)) * .74), iw = cave.width * cs, ih = cave.height * cs, iy = (ch - ih) / 2;
+    x.fillStyle = "#030202"; x.fillRect(0, 0, cw, ch);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(cave, (cw - iw) / 2, iy, iw, ih);
+    if (iy > 0) for (const [a, d] of [[iy, 1], [iy + ih, -1]]) { const g = x.createLinearGradient(0, a, 0, a + d * ih * .12); g.addColorStop(0, "#030202"); g.addColorStop(1, "rgba(3,2,2,0)"); x.fillStyle = g; x.fillRect(0, Math.min(a, a + d * ih * .12), cw, ih * .12); }
+    x.fillStyle = `rgba(0,0,0,${.18 + Math.sin(t * .7) * .04})`; x.fillRect(0, 0, cw, ch); x.imageSmoothingEnabled = false;
+  } else x.drawImage(caveBgPix(L.wW, L.wH, B.depth), 0, 0, L.wW * k, L.wH * k);
   let sx = 0, sy = 0; if (MV.shake > 0) { MV.shake -= dt; sx = Math.round((Math.random() - .5) * 5 * MV.shake * 2); sy = Math.round((Math.random() - .5) * 4 * MV.shake * 2); }
   const ct = camTarget(), cf = Math.min(1, dt * 6); L.camX += (ct[0] - L.camX) * cf; L.camY += (ct[1] - L.camY) * cf;
   x.setTransform(k, 0, 0, k, Math.round((sx - L.camX) * k), Math.round((sy - L.camY) * k));

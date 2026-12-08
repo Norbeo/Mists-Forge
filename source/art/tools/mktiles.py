@@ -58,5 +58,13 @@ for bi, (gr, gg, gb, desat) in enumerate(GRADE):
         atlas.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (i * CW, 0))
     atlas.save(f"{R}assets/tiles_{bi}.webp", "WEBP", quality=84, method=6)
     meta[f"tiles_{bi}"] = {"w": atlas.width, "h": CH, "ax": 0, "ay": 0, "cw": CW, "k": K, "cells": NAMES}
+# fond de grotte (page 17) : même étalonnage par ambiance, la lueur des braises garde sa teinte
+cave = Image.open(f"{R}art/raw/bg_grotte.jpg").convert("RGB").resize((1400, 1400), Image.LANCZOS); ca = np.asarray(cave).astype(float)
+warm = np.clip((ca[..., 0] - ca[..., 2] - 30) / 60, 0, 1)[..., None]
+for bi, (gr, gg, gb, desat) in enumerate(GRADE):
+    l = ca.mean(2, keepdims=True); g = (ca * (1 - desat) + l * desat) * [gr, gg, gb]
+    out = g * (1 - warm) + ca * warm
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(f"{R}assets/cave_{bi}.webp", "WEBP", quality=80, method=6)
+    meta[f"cave_{bi}"] = {"w": 1400, "h": 1400, "ax": 0, "ay": 0}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 print("tuiles", len(CELLS), CW, CH)
