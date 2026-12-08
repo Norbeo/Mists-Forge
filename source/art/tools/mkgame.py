@@ -41,10 +41,13 @@ for pid, f, wh in [("loup", "p_loup", 20), ("corbeau", "p_cor", 15), ("chouette"
         im = Image.open(f"{R}art/cut/{f}_{pose}.webp").convert("RGBA"); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         ax, ay, _ = feet(np.asarray(im)); name = f"pet_{pid}_{pose}"
         im.save(f"{R}assets/{name}.webp", "WEBP", quality=86, method=6); meta[name] = {"w": im.width, "h": im.height, "ax": ax, "ay": ay, "wh": wh, "ref": 300}
+# poses refusées (la Reine levait deux pattes du même côté) : remplacées par une bascule du corps dans le code
+NO_POSE = {("reine", "up")}
 # gardiens : (art du jeu, fichier, hauteur dans la mine) ; poses repos / arme levée (annonce) / frappe
 for art, f, wh in [("chevalier_os", "b_ct", 52), ("reine", "b_rn", 40)]:
     ref = Image.open(f"{R}art/cut/{f}_rest.webp"); k = 420 / ref.height
     for pose, src in (("rest", "rest"), ("up", "up"), ("atk", "hit")):
+        if (art, pose) in NO_POSE: continue
         im = Image.open(f"{R}art/cut/{f}_{src}.webp").convert("RGBA"); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         ax, ay, _ = feet(np.asarray(im)); name = f"mon_{art}_{pose}"
         im.save(f"{R}assets/{name}.webp", "WEBP", quality=86, method=6); meta[name] = {"w": im.width, "h": im.height, "ax": ax, "ay": ay, "wh": wh, "ref": 420}

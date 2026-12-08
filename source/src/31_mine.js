@@ -338,8 +338,12 @@ function drawUnit(x, u, v, t, dt) {
     const base = paintBase(u), up = u.kind === "boss" && u.intent && u.intent.tiles && PAINT_META[base + "_up"];
     const nm = base + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : up ? "up" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
     const yy = py + bob + 1;
-    drawPaint(x, nm, px, yy, s, face < 0, al);
-    if (v.flash > 0) drawPaint(x, nm, px, yy, s, face < 0, v.flash * .8 * al, paintWhite(nm));
+    // gardien sans pose « arme levée » : il se cabre (bascule vers l'arrière) pendant qu'il annonce ses cases
+    const rear = u.kind === "boss" && u.intent && u.intent.tiles && !up && v.pose !== "strike" ? -.1 - Math.sin(t * 6) * .02 : 0;
+    x.save(); x.translate(px, yy); if (rear) { x.rotate(face < 0 ? -rear : rear); x.translate(0, -1.5); }
+    drawPaint(x, nm, 0, 0, s, face < 0, al);
+    if (v.flash > 0) drawPaint(x, nm, 0, 0, s, face < 0, v.flash * .8 * al, paintWhite(nm));
+    x.restore();
     topY = yy - m.wh;
   } else {
     blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
