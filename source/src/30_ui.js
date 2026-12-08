@@ -100,27 +100,31 @@ function drawForgeScene(x, t, dt, o = {}) {
   }
   const fire = [ox + .27 * B.w * s, oy + .33 * B.h * s], fl = .22 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
   x.save(); x.globalCompositeOperation = "lighter"; glow(x, fire[0], fire[1], 170 * s, "#ff6a1a", fl); x.restore();
-  if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2 });
+  if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2, fire: 1 });
+  const drawFx = fire => { x.save(); x.globalCompositeOperation = "lighter"; for (const f of FG.fx) { if (!!f.fire !== fire) continue; f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); } x.restore(); };
+  drawFx(true); // braises du feu : derrière le forgeron
   FG.smith = null;
   if (o.actors !== false && S) {
     // cycle : repos, levé, frappe, levé, frappe
     const c = (t % 2.6), pose = c < 1 ? "rest" : c < 1.32 ? "up" : c < 1.6 ? "hit" : c < 1.92 ? "up" : c < 2.25 ? "hit" : "rest";
     const nm = smithPaint(pose), m = PAINT_META[nm];
     if (m && paintImg(nm)) {
-      const sc = 820 / 640 * s, tx = ox + .40 * B.w * s, ty = oy + .408 * B.h * s; // point d'impact sur l'enclume du décor
+      // forgeron debout derrière l'enclume, entre le feu et l'enclume ; la tête du marteau frappe le plateau
+      const sc = B.smith * s, tx = ox + B.hit[0] * s, ty = oy + B.hit[1] * s;
       const hm = PAINT_META[smithPaint("hit")], fx = tx - (hm.hx - hm.ax) * sc, fy = ty + (hm.ay - hm.hy) * sc;
       const hitNow = pose === "hit";
       if (hitNow && !FG.hammer) { FG.hammer = 1; FG.shake = .12; for (let i = 0; i < 26; i++) { const a = Math.PI * (1 + Math.random()); FG.fx.push({ x: tx, y: ty, vx: Math.cos(a) * (60 + Math.random() * 220), vy: Math.sin(a) * (80 + Math.random() * 200), g: 520, t: 0, life: .35 + Math.random() * .45, col: Math.random() < .5 ? "#ffe08a" : "#ff9a3a", sz: 2 }); } if (t - FG.lastHit > .25) { FG.lastHit = t; if (o.sound && $("#sheet").hidden) sfx("forge"); } }
       if (!hitNow) FG.hammer = 0;
       let sh = 0; if (FG.shake > 0) { FG.shake -= dt; sh = (Math.random() - .5) * 3; }
       x.save(); x.translate(sh, 0); drawPaint(x, nm, fx, fy, sc, false); x.restore();
+      const FR = PAINT_META.bg_forge_front, fr = paintImg("bg_forge_front"); if (FR && fr) x.drawImage(fr, ox + FR.x * s, oy + FR.y * s, FR.w * s, FR.h * s);
+      if (hitNow) { // seule la tête du marteau (et le bout du manche) repasse devant l'enclume
+        const hp = PAINT_META[nm]; x.save(); x.translate(sh, 0); x.beginPath(); x.rect(fx + (hp.hx - hp.ax - 45) * sc, fy + (hp.hy - hp.ay - 30) * sc, 72 * sc, 90 * sc); x.clip(); drawPaint(x, nm, fx, fy, sc, false); x.restore(); }
       x.save(); x.globalCompositeOperation = "lighter"; glow(x, tx, ty, (hitNow ? 90 : 40) * s * 2, "#ff9a3a", hitNow ? .5 : .2); x.restore();
       FG.smith = [fx, fy, 640 * sc];
     }
   }
-  x.save(); x.globalCompositeOperation = "lighter";
-  for (const f of FG.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); }
-  x.restore(); FG.fx = FG.fx.filter(f => f.t < f.life);
+  drawFx(false); FG.fx = FG.fx.filter(f => f.t < f.life); // étincelles du marteau : devant
   const v = x.createRadialGradient(W / 2, H * .45, 60, W / 2, H * .45, Math.max(W, H) * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${o.dark || .6})`); x.fillStyle = v; x.fillRect(0, 0, W, H);
   if (o.dim) { x.fillStyle = `rgba(0,0,0,${o.dim})`; x.fillRect(0, 0, W, H); }
 }

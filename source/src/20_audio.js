@@ -73,7 +73,19 @@ Object.assign(SFX, {
   p_salamandre() { noise(.5, .3, { f: 900, to: 300, type: "lowpass" }); tone(110, .4, "sawtooth", .04, { to: 60 }); },
   p_drake() { noise(.7, .35, { f: 1200, to: 250, type: "lowpass", rev: 1 }); tone(90, .6, "sawtooth", .07, { to: 45 }); },
 });
-function sfx(k) { try { if (SFX[k]) SFX[k](); } catch (e) { } }
+// bruitages enregistrés (Kenney Impact Sounds, CC0) : sfx/<clé>_<n>.mp3, joués à la place de la synthèse une fois chargés
+const SFX_LIST = (HASWIN && window.SFX_LIST) || [];
+const REC = {};
+function recLoad() {
+  if (!SND.ctx || REC._on) return; REC._on = 1;
+  for (const f of SFX_LIST) { const k = f.replace(/_\d+$/, ""); fetch("sfx/" + f + ".mp3?v=" + (window.ART_V || 1)).then(r => r.arrayBuffer()).then(b => SND.ctx.decodeAudioData(b)).then(buf => { (REC[k] = REC[k] || []).push(buf); }).catch(() => { }); }
+}
+function recPlay(k) {
+  const L = REC[k]; if (!L || !L.length || !SND.ctx || !sfxOn()) return false;
+  const c = SND.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .94 + Math.random() * .12;
+  g.gain.value = k === "step" ? .35 : 1; s.connect(g); g.connect(SND.sfx); s.start(); return true;
+}
+function sfx(k) { try { recLoad(); if (recPlay(k)) return; if (SFX[k]) SFX[k](); } catch (e) { } }
 // musique : nappes graves et cloches lentes, en mode mineur
 const MUSIC = { bastion: [110, [0, 3, 7, 10], "fire"], combat: [98, [0, 3, 7, 8]], boss: [82, [0, 1, 7, 8]], map: [104, [0, 3, 5, 7]], titre: [110, [0, 3, 7, 12]],
   b0: [98, [0, 3, 7, 10], "drip"], b1: [92, [0, 2, 3, 7], "wind"], b2: [87, [0, 3, 5, 10], "creak"], b3: [82, [0, 1, 4, 7], "fire"], b4: [104, [0, 2, 6, 9], "choir"] };

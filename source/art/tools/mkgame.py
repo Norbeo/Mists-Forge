@@ -42,14 +42,18 @@ for pid, f, wh in [("loup", "p_loup", 20), ("corbeau", "p_cor", 15), ("chouette"
         ax, ay, _ = feet(np.asarray(im)); name = f"pet_{pid}_{pose}"
         im.save(f"{R}assets/{name}.webp", "WEBP", quality=86, method=6); meta[name] = {"w": im.width, "h": im.height, "ax": ax, "ay": ay, "wh": wh, "ref": 300}
 # gardiens : (art du jeu, fichier, hauteur dans la mine) ; poses repos / arme levée (annonce) / frappe
-for art, f, wh in [("chevalier_os", "b_ct", 52)]:
+for art, f, wh in [("chevalier_os", "b_ct", 52), ("reine", "b_rn", 40)]:
     ref = Image.open(f"{R}art/cut/{f}_rest.webp"); k = 420 / ref.height
     for pose, src in (("rest", "rest"), ("up", "up"), ("atk", "hit")):
         im = Image.open(f"{R}art/cut/{f}_{src}.webp").convert("RGBA"); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         ax, ay, _ = feet(np.asarray(im)); name = f"mon_{art}_{pose}"
         im.save(f"{R}assets/{name}.webp", "WEBP", quality=86, method=6); meta[name] = {"w": im.width, "h": im.height, "ax": ax, "ay": ay, "wh": wh, "ref": 420}
 bg = Image.open(f"{R}art/raw/bg_forge.jpg").convert("RGB"); bg.save(f"{R}assets/bg_forge.webp", "WEBP", quality=84, method=6)
-meta["bg_forge"] = {"w": bg.width, "h": bg.height, "anvil": [0.43, 0.41]}
+meta["bg_forge"] = {"w": bg.width, "h": bg.height, "anvil": [0.43, 0.41], "hit": [540, 744], "smith": 1.1}
+# enclume du décor détourée (cut.py), posée entière devant le forgeron ; la tête du marteau est redessinée par-dessus pendant la frappe
+oc = Image.open(f"{R}art/cut/anvil_bg.png").convert("RGBA"); OX, OY, CLIP = 239, 776, 776
+oc = oc.crop((0, CLIP - OY, oc.width, oc.height)); oc.save(f"{R}assets/bg_forge_front.webp", "WEBP", quality=88, method=6)
+meta["bg_forge_front"] = {"w": oc.width, "h": oc.height, "ax": 0, "ay": 0, "x": OX, "y": CLIP}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 print(json.dumps(meta)[:600])
 import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

@@ -61,4 +61,4 @@ function blit(x, c, px, py, k, flip = false, alpha = 1) {
   x.restore();
 }
 // texte pixel lisible
-const PIXFONT = '"Pixelify Sans", "Silkscreen", monospace';
+const PIXFONT = '"Cinzel", Georgia, serif';

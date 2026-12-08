@@ -151,14 +151,14 @@ async function play(ev) {
         if (e.kind === "shot" || e.kind === "web" || (u.kind === "hero" && WEAPONS[S.equip.wpn].shot)) { const [tx, ty] = wpos(to[0], to[1]); MV.fx.push({ proj: 1, x0: P[0], y0: P[1] - 14, x1: tx, y1: ty - 12, col: e.kind === "web" ? "#e8e8e0" : "#ffd08a", t: 0, life: .18 }); sfx(u.kind === "hero" ? "w_arbalete" : "shoot"); }
         else if (e.kind === "fire") { sfx("fire"); MV.flash = .3; }
         else if (e.kind === "slam" || e.kind === "emerge") { sfx("heavy"); MV.shake = .3; }
-        else sfx(u.kind === "hero" ? "w_" + S.equip.wpn : u.kind === "pet" ? "p_" + u.pet : "slash");
+        else sfx(u.kind === "hero" ? "w_" + S.equip.wpn : u.kind === "pet" ? "p_" + u.pet : "hit");
         await mwait(e.k === "eatk" ? 170 : 130); break;
       }
       case "hit": if (v) { v.flash = 1; v.pose = "hurt"; v.pt = .3; sparks(P[0], P[1] - 14, u.side === "e" ? "#ffb060" : "#ff4a3a", 10); pop(P[0], P[1] - 30, "-" + e.dmg, u.side === "h" ? "#ff5a4a" : "#ffe0a0", u.kind === "hero"); if (u.kind === "hero") { MV.shake = .25; MV.flash = .25; refreshBars(); } sfx("hit"); await mwait(90); } break;
       case "die": if (v) { v.dying = 1; sparks(P[0], P[1] - 12, "#6a4a3a", 16, 45); sfx(u.kind === "boss" ? "die" : "hit"); await mwait(u.kind === "boss" ? 700 : 180); } break;
       case "push": if (v) { v.tgx = e.to[0]; v.tgy = e.to[1]; pop(P[0], P[1] - 32, "Repoussé", "#ffb060"); await mwait(120); } break;
       case "bump": if (v) { const [a, b] = wpos(u.x + e.dir[0], u.y + e.dir[1]), [c, d] = wpos(u.x, u.y); v.off = [(a - c) * .3, (b - d) * .3]; MV.shake = .15; pop(P[0], P[1] - 36, "Choc !", "#ffb060"); sfx("heavy"); await mwait(90); } break;
-      case "mine": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 16, ORE_GLOW[e.ore], 22, 70); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore], true); sfx("forge"); refreshBars(); await mwait(160); break; }
+      case "mine": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 16, ORE_GLOW[e.ore], 22, 70); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore], true); sfx("mine"); refreshBars(); await mwait(160); break; }
       case "drop": { const [x0, y0] = wpos(e.x, e.y); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore]); sfx("coin"); refreshBars(); break; }
       case "collapse": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 10, "#6a5a4a", 10, 35); break; }
       case "boom": { const [x0, y0] = wpos(e.x, e.y); for (const [a, b] of [[0, 0], ...DIRS8]) MV.fx.push({ tile: [e.x + a, e.y + b], col: "#c8f04a", t: 0, life: .5 }); sparks(x0, y0 - 10, "#c8f04a", 40, 100); MV.shake = .4; sfx("crit"); await mwait(220); break; }

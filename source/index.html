@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="favicon-64.png">
 <title>La Forge des Brumes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#070504;--txt:#eadfcc;--dim:#9a8b78;--ember:#ff7a2a;--ember2:#ffb060;--gold:#e8c878;--bad:#ff6a5a;--good:#9fe07a;--f-t:"Pixelify Sans",monospace;--f-h:"Pixelify Sans",monospace;--f-b:"Alegreya",Georgia,serif}
+:root{--bg:#070504;--txt:#eadfcc;--dim:#9a8b78;--ember:#ff7a2a;--ember2:#ffb060;--gold:#e8c878;--bad:#ff6a5a;--good:#9fe07a;--f-t:"Cinzel",Georgia,serif;--f-h:"Cinzel",Georgia,serif;--f-b:"Alegreya",Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:var(--f-b);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
 .ic{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none;display:inline-block}
@@ -109,7 +109,7 @@ p{margin:6px 0;line-height:1.45}.dim{color:var(--dim)}.small{font-size:13px}.goo
 <div id="sheet" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <script>
-if (typeof window !== "undefined") { window.PAINT_META = {"smith_0_rest":{"w":268,"h":640,"ax":137,"ay":636},"smith_0_up":{"w":323,"h":765,"ax":161,"ay":761},"smith_0_hit":{"w":364,"h":576,"ax":173,"ay":572,"hx":348,"hy":284},"smith_1_rest":{"w":263,"h":640,"ax":136,"ay":636},"smith_1_up":{"w":323,"h":753,"ax":161,"ay":749},"smith_1_hit":{"w":364,"h":572,"ax":173,"ay":568,"hx":348,"hy":281},"smith_2_rest":{"w":285,"h":640,"ax":142,"ay":636},"smith_2_up":{"w":369,"h":739,"ax":184,"ay":735},"smith_2_hit":{"w":403,"h":586,"ax":198,"ay":582,"hx":387,"hy":281},"smith_3_rest":{"w":319,"h":640,"ax":163,"ay":636},"smith_3_up":{"w":433,"h":770,"ax":216,"ay":766},"smith_3_hit":{"w":462,"h":585,"ax":230,"ay":581,"hx":439,"hy":311},"anvil":{"w":213,"h":300,"ax":101,"ay":296},"mon_rat_rest":{"w":388,"h":420,"ax":166,"ay":415,"wh":15,"ref":420},"mon_rat_atk":{"w":424,"h":439,"ax":86,"ay":433,"wh":15,"ref":420},"mon_squelette_rest":{"w":166,"h":420,"ax":77,"ay":417,"wh":30,"ref":420},"mon_squelette_atk":{"w":300,"h":384,"ax":105,"ay":381,"wh":30,"ref":420},"mon_bat_rest":{"w":188,"h":420,"ax":111,"ay":416,"wh":20,"ref":420},"mon_bat_atk":{"w":386,"h":468,"ax":195,"ay":464,"wh":20,"ref":420},"mon_goule_rest":{"w":182,"h":420,"ax":79,"ay":416,"wh":30,"ref":420},"mon_goule_atk":{"w":332,"h":389,"ax":125,"ay":386,"wh":30,"ref":420},"mon_archer_os_rest":{"w":196,"h":420,"ax":90,"ay":417,"wh":32,"ref":420},"mon_archer_os_atk":{"w":261,"h":426,"ax":90,"ay":423,"wh":32,"ref":420},"mon_spore_rest":{"w":295,"h":420,"ax":144,"ay":416,"wh":21,"ref":420},"mon_spore_atk":{"w":296,"h":495,"ax":137,"ay":491,"wh":21,"ref":420},"mon_araignee_rest":{"w":368,"h":420,"ax":175,"ay":416,"wh":20,"ref":420},"mon_araignee_atk":{"w":350,"h":546,"ax":130,"ay":542,"wh":20,"ref":420},"mon_spectre_rest":{"w":160,"h":420,"ax":86,"ay":417,"wh":32,"ref":420},"mon_spectre_atk":{"w":249,"h":364,"ax":62,"ay":361,"wh":32,"ref":420},"mon_cultiste_rest":{"w":174,"h":420,"ax":83,"ay":417,"wh":32,"ref":420},"mon_cultiste_atk":{"w":231,"h":592,"ax":120,"ay":589,"wh":32,"ref":420},"mon_golem_rest":{"w":243,"h":420,"ax":123,"ay":416,"wh":38,"ref":420},"mon_golem_atk":{"w":292,"h":346,"ax":150,"ay":342,"wh":38,"ref":420},"pet_loup_rest":{"w":195,"h":300,"ax":76,"ay":296,"wh":20,"ref":300},"pet_loup_atk":{"w":263,"h":214,"ax":30,"ay":210,"wh":20,"ref":300},"pet_corbeau_rest":{"w":302,"h":300,"ax":117,"ay":294,"wh":15,"ref":300},"pet_corbeau_atk":{"w":360,"h":439,"ax":263,"ay":434,"wh":15,"ref":300},"pet_chouette_rest":{"w":198,"h":300,"ax":87,"ay":295,"wh":17,"ref":300},"pet_chouette_atk":{"w":336,"h":391,"ax":258,"ay":386,"wh":17,"ref":300},"pet_chat_rest":{"w":155,"h":300,"ax":74,"ay":296,"wh":16,"ref":300},"pet_chat_atk":{"w":362,"h":269,"ax":55,"ay":265,"wh":16,"ref":300},"pet_salamandre_rest":{"w":615,"h":300,"ax":359,"ay":294,"wh":10,"ref":300},"pet_salamandre_atk":{"w":606,"h":649,"ax":148,"ay":643,"wh":10,"ref":300},"pet_drake_rest":{"w":324,"h":300,"ax":135,"ay":296,"wh":22,"ref":300},"pet_drake_atk":{"w":445,"h":451,"ax":193,"ay":447,"wh":22,"ref":300},"mon_chevalier_os_rest":{"w":195,"h":420,"ax":96,"ay":418,"wh":52,"ref":420},"mon_chevalier_os_up":{"w":233,"h":444,"ax":116,"ay":442,"wh":52,"ref":420},"mon_chevalier_os_atk":{"w":353,"h":380,"ax":170,"ay":378,"wh":52,"ref":420},"bg_forge":{"w":1080,"h":1920,"anvil":[0.43,0.41]},"tiles_0":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_1":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_2":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_3":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_4":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"cave_0":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_1":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_2":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_3":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_4":{"w":1400,"h":1400,"ax":0,"ay":0}}; window.ART_V = "33a3d7a4"; }
+if (typeof window !== "undefined") { window.PAINT_META = {"smith_0_rest":{"w":268,"h":640,"ax":137,"ay":636},"smith_0_up":{"w":323,"h":765,"ax":161,"ay":761},"smith_0_hit":{"w":364,"h":576,"ax":173,"ay":572,"hx":348,"hy":284},"smith_1_rest":{"w":263,"h":640,"ax":136,"ay":636},"smith_1_up":{"w":323,"h":753,"ax":161,"ay":749},"smith_1_hit":{"w":364,"h":572,"ax":173,"ay":568,"hx":348,"hy":281},"smith_2_rest":{"w":285,"h":640,"ax":142,"ay":636},"smith_2_up":{"w":369,"h":739,"ax":184,"ay":735},"smith_2_hit":{"w":403,"h":586,"ax":198,"ay":582,"hx":387,"hy":281},"smith_3_rest":{"w":319,"h":640,"ax":163,"ay":636},"smith_3_up":{"w":433,"h":770,"ax":216,"ay":766},"smith_3_hit":{"w":462,"h":585,"ax":230,"ay":581,"hx":439,"hy":311},"anvil":{"w":213,"h":300,"ax":101,"ay":296},"mon_rat_rest":{"w":388,"h":420,"ax":166,"ay":415,"wh":15,"ref":420},"mon_rat_atk":{"w":424,"h":439,"ax":86,"ay":433,"wh":15,"ref":420},"mon_squelette_rest":{"w":166,"h":420,"ax":77,"ay":417,"wh":30,"ref":420},"mon_squelette_atk":{"w":300,"h":384,"ax":105,"ay":381,"wh":30,"ref":420},"mon_bat_rest":{"w":188,"h":420,"ax":111,"ay":416,"wh":20,"ref":420},"mon_bat_atk":{"w":386,"h":468,"ax":195,"ay":464,"wh":20,"ref":420},"mon_goule_rest":{"w":182,"h":420,"ax":79,"ay":416,"wh":30,"ref":420},"mon_goule_atk":{"w":332,"h":389,"ax":125,"ay":386,"wh":30,"ref":420},"mon_archer_os_rest":{"w":196,"h":420,"ax":90,"ay":417,"wh":32,"ref":420},"mon_archer_os_atk":{"w":261,"h":426,"ax":90,"ay":423,"wh":32,"ref":420},"mon_spore_rest":{"w":295,"h":420,"ax":144,"ay":416,"wh":21,"ref":420},"mon_spore_atk":{"w":296,"h":495,"ax":137,"ay":491,"wh":21,"ref":420},"mon_araignee_rest":{"w":368,"h":420,"ax":175,"ay":416,"wh":20,"ref":420},"mon_araignee_atk":{"w":350,"h":546,"ax":130,"ay":542,"wh":20,"ref":420},"mon_spectre_rest":{"w":160,"h":420,"ax":86,"ay":417,"wh":32,"ref":420},"mon_spectre_atk":{"w":249,"h":364,"ax":62,"ay":361,"wh":32,"ref":420},"mon_cultiste_rest":{"w":174,"h":420,"ax":83,"ay":417,"wh":32,"ref":420},"mon_cultiste_atk":{"w":231,"h":592,"ax":120,"ay":589,"wh":32,"ref":420},"mon_golem_rest":{"w":243,"h":420,"ax":123,"ay":416,"wh":38,"ref":420},"mon_golem_atk":{"w":292,"h":346,"ax":150,"ay":342,"wh":38,"ref":420},"pet_loup_rest":{"w":195,"h":300,"ax":76,"ay":296,"wh":20,"ref":300},"pet_loup_atk":{"w":263,"h":214,"ax":30,"ay":210,"wh":20,"ref":300},"pet_corbeau_rest":{"w":302,"h":300,"ax":117,"ay":294,"wh":15,"ref":300},"pet_corbeau_atk":{"w":360,"h":439,"ax":263,"ay":434,"wh":15,"ref":300},"pet_chouette_rest":{"w":198,"h":300,"ax":87,"ay":295,"wh":17,"ref":300},"pet_chouette_atk":{"w":336,"h":391,"ax":258,"ay":386,"wh":17,"ref":300},"pet_chat_rest":{"w":155,"h":300,"ax":74,"ay":296,"wh":16,"ref":300},"pet_chat_atk":{"w":362,"h":269,"ax":55,"ay":265,"wh":16,"ref":300},"pet_salamandre_rest":{"w":615,"h":300,"ax":359,"ay":294,"wh":10,"ref":300},"pet_salamandre_atk":{"w":606,"h":649,"ax":148,"ay":643,"wh":10,"ref":300},"pet_drake_rest":{"w":324,"h":300,"ax":135,"ay":296,"wh":22,"ref":300},"pet_drake_atk":{"w":445,"h":451,"ax":193,"ay":447,"wh":22,"ref":300},"mon_chevalier_os_rest":{"w":195,"h":420,"ax":96,"ay":418,"wh":52,"ref":420},"mon_chevalier_os_up":{"w":233,"h":444,"ax":116,"ay":442,"wh":52,"ref":420},"mon_chevalier_os_atk":{"w":353,"h":380,"ax":170,"ay":378,"wh":52,"ref":420},"mon_reine_rest":{"w":377,"h":420,"ax":185,"ay":417,"wh":40,"ref":420},"mon_reine_up":{"w":312,"h":520,"ax":135,"ay":517,"wh":40,"ref":420},"mon_reine_atk":{"w":463,"h":465,"ax":189,"ay":462,"wh":40,"ref":420},"bg_forge":{"w":1080,"h":1920,"anvil":[0.43,0.41],"hit":[540,744],"smith":1.1},"bg_forge_front":{"w":435,"h":434,"ax":0,"ay":0,"x":239,"y":776},"tiles_0":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_1":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_2":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_3":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"tiles_4":{"w":4096,"h":272,"ax":0,"ay":0,"cw":256,"k":8,"cells":["fl0","fl1","fl2","fl3","rb","lv","sp0","sp1","st","pit","w0","w1","w2","ore_fer","ore_argent","ore_ame"]},"cave_0":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_1":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_2":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_3":{"w":1400,"h":1400,"ax":0,"ay":0},"cave_4":{"w":1400,"h":1400,"ax":0,"ay":0}}; window.ART_V = "2f0c34ca"; window.SFX_LIST = ["crit_1","crit_2","door_1","fall_1","forge_1","forge_2","forge_3","heavy_1","heavy_2","hit_1","hit_2","hit_3","mine_1","mine_2","mine_3","step_1","step_2","step_3","step_4","w_arbalete_1","w_arbalete_2","w_epee_1","w_epee_2","w_faux_1","w_faux_2","w_fleau_1","w_fleau_2","w_hache_1","w_hache_2","w_lance_1","w_lance_2","w_marteau_1","w_marteau_2"]; }
 /* ═══════════════════════ Couronne de Cendres — utilitaires ═══════════════════════ */
 "use strict";
 const HASWIN = typeof window !== "undefined" && typeof document !== "undefined";
@@ -776,7 +776,7 @@ function blit(x, c, px, py, k, flip = false, alpha = 1) {
   x.restore();
 }
 // texte pixel lisible
-const PIXFONT = '"Pixelify Sans", "Silkscreen", monospace';
+const PIXFONT = '"Cinzel", Georgia, serif';
 /* ═══════════════════════ Pixel art : le forgeron et ses armes ═══════════════════════
    Sprite 40×40, pieds en (16, 38), tourné vers la droite. */
 const ORE_GLOW = { fer: "#dfe6ec", argent: "#9fd8ff", ame: "#c49cff" };
@@ -1245,14 +1245,24 @@ function fireFrame(g, x0, y0, w, t) {
    Images dans assets/ ; window.PAINT_META (injecté au build) : taille et point d'appui (pieds) de chaque image.
    Tant qu'une image n'est pas chargée, le jeu garde le dessin en pixels. */
 const PAINT_META = (HASWIN && window.PAINT_META) || {};
-const PAINT = {};
+const PAINT = {}, PAINT_N = { done: 0 };
 function paintImg(name) {
   if (!HASWIN || !PAINT_META[name]) return null;
   let p = PAINT[name];
-  if (!p) { const im = new Image(); p = PAINT[name] = { im, ok: false }; im.onload = () => { p.ok = true; }; im.src = "assets/" + name + ".webp?v=" + (window.ART_V || 1); }
+  if (!p) { const im = new Image(); p = PAINT[name] = { im, ok: false }; im.onload = () => { p.ok = true; PAINT_N.done++; }; im.onerror = () => { PAINT_N.done++; }; im.src = "assets/" + name + ".webp?v=" + (window.ART_V || 1); }
   return p.ok ? p.im : null;
 }
 function preloadPaint() { for (const k in PAINT_META) paintImg(k); }
+// écran de chargement : on attend les illustrations peintes avant d'afficher le jeu (plus d'images en pixels entre-temps)
+function paintGate(done) {
+  const n = Object.keys(PAINT_META).length, el = document.createElement("div"); el.id = "pgate";
+  el.style.cssText = "position:fixed;inset:0;z-index:99;background:#050302;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#d8c8b0;font-family:Alegreya,serif;font-size:17px";
+  el.innerHTML = '<div style="font-size:26px;color:#ffb060;letter-spacing:1px">La Forge des Brumes</div><div style="width:220px;height:6px;background:#1e1612;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#a8401a,#ffb060)"></i></div><div class="t">Les braises s\'allument…</div>';
+  document.body.appendChild(el); const bar = el.querySelector("i"), t0 = performance.now();
+  const tick = () => { bar.style.width = Math.round(100 * PAINT_N.done / Math.max(1, n)) + "%";
+    if (PAINT_N.done >= n || performance.now() - t0 > 20000) { done(); el.style.transition = "opacity .4s"; el.style.opacity = 0; setTimeout(() => el.remove(), 450); } else requestAnimationFrame(tick); };
+  tick();
+}
 const PAINT_WHITE = {};
 function paintWhite(name) { const im = paintImg(name); if (!im) return null; if (!PAINT_WHITE[name]) { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff4e0"; g.fillRect(0, 0, c.width, c.height); PAINT_WHITE[name] = c; } return PAINT_WHITE[name]; }
 // dessine l'image, pieds en (px, py), à l'échelle s (pixels écran par pixel d'image)
@@ -1356,7 +1366,19 @@ Object.assign(SFX, {
   p_salamandre() { noise(.5, .3, { f: 900, to: 300, type: "lowpass" }); tone(110, .4, "sawtooth", .04, { to: 60 }); },
   p_drake() { noise(.7, .35, { f: 1200, to: 250, type: "lowpass", rev: 1 }); tone(90, .6, "sawtooth", .07, { to: 45 }); },
 });
-function sfx(k) { try { if (SFX[k]) SFX[k](); } catch (e) { } }
+// bruitages enregistrés (Kenney Impact Sounds, CC0) : sfx/<clé>_<n>.mp3, joués à la place de la synthèse une fois chargés
+const SFX_LIST = (HASWIN && window.SFX_LIST) || [];
+const REC = {};
+function recLoad() {
+  if (!SND.ctx || REC._on) return; REC._on = 1;
+  for (const f of SFX_LIST) { const k = f.replace(/_\d+$/, ""); fetch("sfx/" + f + ".mp3?v=" + (window.ART_V || 1)).then(r => r.arrayBuffer()).then(b => SND.ctx.decodeAudioData(b)).then(buf => { (REC[k] = REC[k] || []).push(buf); }).catch(() => { }); }
+}
+function recPlay(k) {
+  const L = REC[k]; if (!L || !L.length || !SND.ctx || !sfxOn()) return false;
+  const c = SND.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .94 + Math.random() * .12;
+  g.gain.value = k === "step" ? .35 : 1; s.connect(g); g.connect(SND.sfx); s.start(); return true;
+}
+function sfx(k) { try { recLoad(); if (recPlay(k)) return; if (SFX[k]) SFX[k](); } catch (e) { } }
 // musique : nappes graves et cloches lentes, en mode mineur
 const MUSIC = { bastion: [110, [0, 3, 7, 10], "fire"], combat: [98, [0, 3, 7, 8]], boss: [82, [0, 1, 7, 8]], map: [104, [0, 3, 5, 7]], titre: [110, [0, 3, 7, 12]],
   b0: [98, [0, 3, 7, 10], "drip"], b1: [92, [0, 2, 3, 7], "wind"], b2: [87, [0, 3, 5, 10], "creak"], b3: [82, [0, 1, 4, 7], "fire"], b4: [104, [0, 2, 6, 9], "choir"] };
@@ -1633,27 +1655,31 @@ function drawForgeScene(x, t, dt, o = {}) {
   }
   const fire = [ox + .27 * B.w * s, oy + .33 * B.h * s], fl = .22 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
   x.save(); x.globalCompositeOperation = "lighter"; glow(x, fire[0], fire[1], 170 * s, "#ff6a1a", fl); x.restore();
-  if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2 });
+  if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2, fire: 1 });
+  const drawFx = fire => { x.save(); x.globalCompositeOperation = "lighter"; for (const f of FG.fx) { if (!!f.fire !== fire) continue; f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); } x.restore(); };
+  drawFx(true); // braises du feu : derrière le forgeron
   FG.smith = null;
   if (o.actors !== false && S) {
     // cycle : repos, levé, frappe, levé, frappe
     const c = (t % 2.6), pose = c < 1 ? "rest" : c < 1.32 ? "up" : c < 1.6 ? "hit" : c < 1.92 ? "up" : c < 2.25 ? "hit" : "rest";
     const nm = smithPaint(pose), m = PAINT_META[nm];
     if (m && paintImg(nm)) {
-      const sc = 820 / 640 * s, tx = ox + .40 * B.w * s, ty = oy + .408 * B.h * s; // point d'impact sur l'enclume du décor
+      // forgeron debout derrière l'enclume, entre le feu et l'enclume ; la tête du marteau frappe le plateau
+      const sc = B.smith * s, tx = ox + B.hit[0] * s, ty = oy + B.hit[1] * s;
       const hm = PAINT_META[smithPaint("hit")], fx = tx - (hm.hx - hm.ax) * sc, fy = ty + (hm.ay - hm.hy) * sc;
       const hitNow = pose === "hit";
       if (hitNow && !FG.hammer) { FG.hammer = 1; FG.shake = .12; for (let i = 0; i < 26; i++) { const a = Math.PI * (1 + Math.random()); FG.fx.push({ x: tx, y: ty, vx: Math.cos(a) * (60 + Math.random() * 220), vy: Math.sin(a) * (80 + Math.random() * 200), g: 520, t: 0, life: .35 + Math.random() * .45, col: Math.random() < .5 ? "#ffe08a" : "#ff9a3a", sz: 2 }); } if (t - FG.lastHit > .25) { FG.lastHit = t; if (o.sound && $("#sheet").hidden) sfx("forge"); } }
       if (!hitNow) FG.hammer = 0;
       let sh = 0; if (FG.shake > 0) { FG.shake -= dt; sh = (Math.random() - .5) * 3; }
       x.save(); x.translate(sh, 0); drawPaint(x, nm, fx, fy, sc, false); x.restore();
+      const FR = PAINT_META.bg_forge_front, fr = paintImg("bg_forge_front"); if (FR && fr) x.drawImage(fr, ox + FR.x * s, oy + FR.y * s, FR.w * s, FR.h * s);
+      if (hitNow) { // seule la tête du marteau (et le bout du manche) repasse devant l'enclume
+        const hp = PAINT_META[nm]; x.save(); x.translate(sh, 0); x.beginPath(); x.rect(fx + (hp.hx - hp.ax - 45) * sc, fy + (hp.hy - hp.ay - 30) * sc, 72 * sc, 90 * sc); x.clip(); drawPaint(x, nm, fx, fy, sc, false); x.restore(); }
       x.save(); x.globalCompositeOperation = "lighter"; glow(x, tx, ty, (hitNow ? 90 : 40) * s * 2, "#ff9a3a", hitNow ? .5 : .2); x.restore();
       FG.smith = [fx, fy, 640 * sc];
     }
   }
-  x.save(); x.globalCompositeOperation = "lighter";
-  for (const f of FG.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); }
-  x.restore(); FG.fx = FG.fx.filter(f => f.t < f.life);
+  drawFx(false); FG.fx = FG.fx.filter(f => f.t < f.life); // étincelles du marteau : devant
   const v = x.createRadialGradient(W / 2, H * .45, 60, W / 2, H * .45, Math.max(W, H) * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${o.dark || .6})`); x.fillStyle = v; x.fillRect(0, 0, W, H);
   if (o.dim) { x.fillStyle = `rgba(0,0,0,${o.dim})`; x.fillRect(0, 0, W, H); }
 }
@@ -1967,14 +1993,14 @@ async function play(ev) {
         if (e.kind === "shot" || e.kind === "web" || (u.kind === "hero" && WEAPONS[S.equip.wpn].shot)) { const [tx, ty] = wpos(to[0], to[1]); MV.fx.push({ proj: 1, x0: P[0], y0: P[1] - 14, x1: tx, y1: ty - 12, col: e.kind === "web" ? "#e8e8e0" : "#ffd08a", t: 0, life: .18 }); sfx(u.kind === "hero" ? "w_arbalete" : "shoot"); }
         else if (e.kind === "fire") { sfx("fire"); MV.flash = .3; }
         else if (e.kind === "slam" || e.kind === "emerge") { sfx("heavy"); MV.shake = .3; }
-        else sfx(u.kind === "hero" ? "w_" + S.equip.wpn : u.kind === "pet" ? "p_" + u.pet : "slash");
+        else sfx(u.kind === "hero" ? "w_" + S.equip.wpn : u.kind === "pet" ? "p_" + u.pet : "hit");
         await mwait(e.k === "eatk" ? 170 : 130); break;
       }
       case "hit": if (v) { v.flash = 1; v.pose = "hurt"; v.pt = .3; sparks(P[0], P[1] - 14, u.side === "e" ? "#ffb060" : "#ff4a3a", 10); pop(P[0], P[1] - 30, "-" + e.dmg, u.side === "h" ? "#ff5a4a" : "#ffe0a0", u.kind === "hero"); if (u.kind === "hero") { MV.shake = .25; MV.flash = .25; refreshBars(); } sfx("hit"); await mwait(90); } break;
       case "die": if (v) { v.dying = 1; sparks(P[0], P[1] - 12, "#6a4a3a", 16, 45); sfx(u.kind === "boss" ? "die" : "hit"); await mwait(u.kind === "boss" ? 700 : 180); } break;
       case "push": if (v) { v.tgx = e.to[0]; v.tgy = e.to[1]; pop(P[0], P[1] - 32, "Repoussé", "#ffb060"); await mwait(120); } break;
       case "bump": if (v) { const [a, b] = wpos(u.x + e.dir[0], u.y + e.dir[1]), [c, d] = wpos(u.x, u.y); v.off = [(a - c) * .3, (b - d) * .3]; MV.shake = .15; pop(P[0], P[1] - 36, "Choc !", "#ffb060"); sfx("heavy"); await mwait(90); } break;
-      case "mine": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 16, ORE_GLOW[e.ore], 22, 70); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore], true); sfx("forge"); refreshBars(); await mwait(160); break; }
+      case "mine": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 16, ORE_GLOW[e.ore], 22, 70); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore], true); sfx("mine"); refreshBars(); await mwait(160); break; }
       case "drop": { const [x0, y0] = wpos(e.x, e.y); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore]); sfx("coin"); refreshBars(); break; }
       case "collapse": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 10, "#6a5a4a", 10, 35); break; }
       case "boom": { const [x0, y0] = wpos(e.x, e.y); for (const [a, b] of [[0, 0], ...DIRS8]) MV.fx.push({ tile: [e.x + a, e.y + b], col: "#c8f04a", t: 0, life: .5 }); sparks(x0, y0 - 10, "#c8f04a", 40, 100); MV.shake = .4; sfx("crit"); await mwait(220); break; }
@@ -2184,7 +2210,7 @@ if (HASWIN) {
   const boot = () => {
     sceneInit(); events(); preloadPaint();
     if (window.FB_SW && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-    go("title");
+    paintGate(() => go("title"));
     document.addEventListener("pointerdown", () => { audioInit(); if (SND.ctx && SND.ctx.state === "suspended") SND.ctx.resume(); if (!SND.mOn) musicPlay(UI.screen === "mine" && S.run ? (S.run.board.boss ? "boss" : "b" + bIdx(S.run.depth)) : "bastion"); });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
