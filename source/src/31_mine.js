@@ -250,7 +250,7 @@ function drawMine(x, t, dt) {
   const h = hero(B), frame = Math.floor(t * 4) % 4, pulse = .55 + Math.sin(t * 5) * .25;
   // 1) le sol (dalles), de l'arrière vers l'avant
   const order = []; for (let d = 0; d < COLS + ROWS - 1; d++) for (let gx = 0; gx < COLS; gx++) { const gy = d - gx; if (gy >= 0 && gy < ROWS) order.push([gx, gy]); }
-  for (const [gx, gy] of order) { const tl = B.tiles[gy][gx], [px, py] = wpos(gx, gy); blit(x, floorTile(B.depth, solid(tl) ? { t: "floor" } : tl, gx, gy, frame), px, py, 1); }
+  for (const [gx, gy] of order) { const tl = B.tiles[gy][gx], [px, py] = wpos(gx, gy); const ft = solid(tl) ? { t: "floor" } : tl; if (!drawTilePaint(x, B.depth, ft, gx, gy, px, py, false)) blit(x, floorTile(B.depth, ft, gx, gy, frame), px, py, 1); }
   // 2) aides de jeu sur le sol
   const playing = B.phase === "player" && !MV.busy;
   const threat = !B.cleared ? threatMap(B) : new Map();
@@ -275,7 +275,7 @@ function drawMine(x, t, dt) {
     if (d[1] !== 0) { drawUnit(x, d[2], d[3], t, dt); continue; }
     const [gx, gy, tl] = [d[2], d[3], d[4]], [px, py] = wpos(gx, gy), over = hov && blockHit(gx, gy, hov[0], hov[1]);
     const al = over ? .14 : hides(gx, gy) ? .6 : 1;
-    blit(x, blockTile(B.depth, tl, gx, gy), px, py, 1, false, al);
+    if (!drawTilePaint(x, B.depth, tl, gx, gy, px, py, true, al)) blit(x, blockTile(B.depth, tl, gx, gy), px, py, 1, false, al);
     if (al < 1) blit(x, diaOver(tl.t === "ore" ? ORE_GLOW[tl.ore] : "#d8c8b0", "edge"), px, py - HW, 1, false, over ? .55 : .25);
   }
   // 4) lumières (lave, filons, escalier, lanterne du forgeron)

@@ -52,3 +52,4 @@ bg = Image.open(f"{R}art/raw/bg_forge.jpg").convert("RGB"); bg.save(f"{R}assets/
 meta["bg_forge"] = {"w": bg.width, "h": bg.height, "anvil": [0.43, 0.41]}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 print(json.dumps(meta)[:600])
+import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

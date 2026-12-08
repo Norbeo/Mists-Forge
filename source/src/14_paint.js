@@ -22,3 +22,19 @@ function drawPaint(x, name, px, py, s, flip, alpha = 1, img) {
 // forgeron peint : armure portée, pose rest / up / hit
 const smithPaint = (pose, armor) => "smith_" + (armor != null ? armor : S ? S.equip.armor : 0) + "_" + pose;
 const smithPainted = armor => !!paintImg(smithPaint("rest", armor));
+
+// cases iso peintes : atlas tiles_<ambiance> (une rangée de cellules 32×34 du monde ×k), repli sur les pixels tant qu'il n'est pas chargé
+function paintTileCell(depth, t, gx, gy, block) {
+  const nm = "tiles_" + bIdx(depth), m = PAINT_META[nm]; if (!m || !paintImg(nm)) return -1;
+  let c;
+  if (block) c = t.t === "ore" ? "ore_" + t.ore : "w" + Math.floor(hash2(gx, gy, depth + 9) * 3);
+  else c = t.t === "pit" ? "pit" : t.t === "spikes" ? "sp" + (t.on ? 1 : 0) : t.t === "lava" ? "lv" : t.t === "stairs" ? "st" : t.rubble ? "rb" : "fl" + Math.floor(hash2(gx, gy, depth) * 4);
+  return m.cells.indexOf(c);
+}
+// dessine la cellule : sol ancré au centre du losange (16, 8), bloc au centre de sa base (16, 8 + HW)
+function drawTilePaint(x, depth, t, gx, gy, px, py, block, alpha = 1) {
+  const i = paintTileCell(depth, t, gx, gy, block); if (i < 0) return false;
+  const nm = "tiles_" + bIdx(depth), m = PAINT_META[nm], im = paintImg(nm), w = m.cw / m.k, h = m.h / m.k, oy = block ? 8 + HW : 8;
+  x.save(); x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.drawImage(im, i * m.cw, 0, m.cw, m.h, px - 16, py - oy, w, h); x.restore(); return true;
+}
