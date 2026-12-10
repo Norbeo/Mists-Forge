@@ -64,4 +64,6 @@ tl = Image.open(f"{R}art/raw/bg_title.png").convert("RGB"); tl.save(f"{R}assets/
 tl.resize((tl.width // 8, tl.height // 8), Image.LANCZOS).filter(ImageFilter.GaussianBlur(6)).save(f"{R}assets/bg_title_blur.webp", "WEBP", quality=70)
 meta["bg_title"] = {"w": tl.width, "h": tl.height, "ax": 0, "ay": 0, "forge": [0.61, 0.86]}; meta["bg_title_blur"] = {"w": tl.width // 8, "h": tl.height // 8, "ax": 0, "ay": 0}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
+meta["ui_icons"] = {"w": 128 * 12, "h": 128, "ax": 0, "ay": 0, "cells": ["iron", "gem", "essence", "ember", "map", "daily", "anvil", "paw", "book", "gear", "star", "hammer"]}  # planche page 24 (MAHdXjUgpcU), atlas fait à la main (cut.py par case)
+json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

@@ -13,7 +13,7 @@ if (HASWIN) { addEventListener("beforeinstallprompt", e => { e.preventDefault();
 
 function sceneInit() {
   SC.cv = $("#scene"); SC.x = SC.cv.getContext("2d");
-  const rs = () => { SC.dpr = Math.min(3, devicePixelRatio || 1); SC.w = innerWidth; SC.h = innerHeight; SC.cv.width = Math.round(SC.w * SC.dpr); SC.cv.height = Math.round(SC.h * SC.dpr); if (SCREENS[UI.screen] && SCREENS[UI.screen].resize) SCREENS[UI.screen].resize(); };
+  const rs = () => { SC.dpr = Math.min(3, devicePixelRatio || 1); SC.w = innerWidth; SC.h = innerHeight; document.body.classList.toggle("side", SC.w > SC.h && SC.h <= 520); SC.cv.width = Math.round(SC.w * SC.dpr); SC.cv.height = Math.round(SC.h * SC.dpr); if (SCREENS[UI.screen] && SCREENS[UI.screen].resize) SCREENS[UI.screen].resize(); };
   addEventListener("resize", rs); rs();
   // toucher : appui court = action, appui long (ou clic droit) = fiche ; la souris survole
   let P0 = null;
@@ -27,6 +27,8 @@ function sceneInit() {
   requestAnimationFrame(loop);
 }
 const SCREENS = {};
+// téléphone en paysage : les boutons du bas passent dans un panneau à droite (classe body.side)
+const sidePanelW = () => (HASWIN && document.body.classList.contains("side") && $("#bot") && $("#bot").offsetWidth) || 0;
 function go(name, arg) {
   UI.screen = name; UI.arg = arg; SC.tap = null; SC.long = null; SC.drag = null;
   const S2 = SCREENS[name];
@@ -83,9 +85,10 @@ function drawForgeScene(x, t, dt, o = {}) {
   // forge peinte : l'image couvre l'écran, l'enclume calée vers 55 % de la hauteur
   const B = PAINT_META.bg_forge, W = SC.w, H = SC.h, port = W < H;
   // portrait : l'image couvre l'écran ; paysage : la partie forge (enclume, forgeron) tient en hauteur, fond flou sur les côtés
-  const cover = Math.max(W / B.w, H / B.h), s = port ? cover * 1.02 : Math.min(cover, H / (.56 * B.h));
+  const side = sidePanelW(), topH = side ? ($("#top").offsetHeight || 48) : 0;
+  const cover = Math.max(W / B.w, H / B.h), s = port ? cover * 1.02 : side ? (H - topH - 6) / (.5 * B.h) : Math.min(cover, H / (.56 * B.h));
   const ay = B.anvil[1] * B.h * s;
-  let ox = W / 2 - B.w * s * (port ? .5 : .46), oy = H * .5 - ay;
+  let ox = (W - side) / 2 - B.w * s * (port ? .5 : .46), oy = side ? topH - .15 * B.h * s : H * .5 - ay;
   if (port) ox = clamp(ox, W - B.w * s, 0); oy = clamp(oy, H - B.h * s, 0);
   x.setTransform(SC.dpr, 0, 0, SC.dpr, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   x.fillStyle = "#050302"; x.fillRect(0, 0, W, H);

@@ -127,7 +127,10 @@ const IC = {
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01",
   daily: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4",
 };
+// icônes peintes (planche ui_icons) : remplacent le dessin au trait quand elles existent ; la couleur demandée est ignorée
 function ico(name, col, size) {
+  const PM = (HASWIN && window.PAINT_META && window.PAINT_META.ui_icons) || null, pi = PM ? PM.cells.indexOf(name) : -1;
+  if (pi >= 0) return `<i class="ic pic" style="background-image:url(assets/ui_icons.webp?v=${window.ART_V || 1});background-size:${PM.cells.length * 100}% 100%;background-position:${pi / (PM.cells.length - 1) * 100}% 0${size ? `;width:${size}px;height:${size}px` : ""}"></i>`;
   const d = IC[name] || IC.star;
   return `<svg class="ic" viewBox="0 0 24 24" ${size ? `width="${size}" height="${size}"` : ""} fill="none" stroke="${col || "currentColor"}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 }

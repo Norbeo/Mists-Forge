@@ -3,15 +3,15 @@ const MV = { vis: {}, fx: [], txt: [], busy: false, shake: 0, flash: 0, banner: 
 const mwait = ms => new Promise(r => setTimeout(r, ms * (S && S.opts.fast ? .5 : 1)));
 // mise en page : un monde en pixels agrandi d'un facteur entier (kd pixels d'écran par pixel)
 function mlayout() {
-  const topH = ($("#top").offsetHeight || 60), botH = ($("#bot").offsetHeight || 130), dpr = SC.dpr;
-  const Wd = SC.w * dpr, Hd = SC.h * dpr, avD = Math.max(100, (SC.h - topH - botH) * dpr);
+  const sw = sidePanelW(), topH = ($("#top").offsetHeight || 60), botH = sw ? 0 : ($("#bot").offsetHeight || 130), dpr = SC.dpr;
+  const Wd = (SC.w - sw) * dpr, Hd = SC.h * dpr, avD = Math.max(100, (SC.h - topH - botH) * dpr);
   const BW = (COLS + ROWS) * 16 + 2, BH = (COLS + ROWS) * 8 + 50;
   // sur téléphone, la largeur limite : on rapproche la caméra (elle suit le forgeron, on peut la faire glisser)
   const kw = Wd / BW, kh = avD / BH, narrow = kw < kh * .98, zoom = narrow && S.opts.zoom !== 0 ? Math.min(1.28, kh / kw) : 1;
   let kd = Math.min(kw, kh) * zoom; kd = kd >= 5 ? Math.floor(kd) : Math.max(1, Math.floor(kd * 4) / 4);
-  const wW = Wd / kd, wH = Hd / kd, top = topH * dpr / kd, av = avD / kd;
+  const wW = Wd / kd, wH = Hd / kd, top = topH * dpr / kd, av = avD / kd, fullW = SC.w * dpr / kd;
   const old = MV.lay || {};
-  MV.lay = { kd, wW, wH, top, av, BH, zoomed: zoom > 1, narrow, OX: Math.round(wW / 2 + (ROWS - COLS) * 8), OY: Math.round(top + (av - BH) / 2 + 38), camX: old.camX || 0, camY: old.camY || 0 };
+  MV.lay = { kd, wW: fullW, viewW: wW, wH, top, av, BH, zoomed: zoom > 1, narrow, OX: Math.round(wW / 2 + (ROWS - COLS) * 8), OY: Math.round(top + (av - BH) / 2 + 38), camX: old.camX || 0, camY: old.camY || 0 };
   if (!MV.pan) MV.pan = [0, 0];
 }
 // caméra : centrée sur le forgeron, bornée au plateau
@@ -20,7 +20,7 @@ function camTarget() {
   const v = h && MV.vis[h.id]; let [hx, hy] = v ? wpos(v.gx, v.gy) : wpos(2, ROWS - 1);
   // on cadre entre le forgeron et les monstres, pour garder la menace en vue
   const F = foes(B); if (F.length && !B.cleared) { let ax = 0, ay = 0; for (const e of F) { const [a, b] = wpos(e.x, e.y); ax += a; ay += b; } hx = hx * .5 + ax / F.length * .5; hy = hy * .5 + ay / F.length * .5; }
-  const cx0 = L.OX + (COLS - ROWS) * 8, cy0 = L.OY + 48, mx = Math.max(0, (COLS + ROWS) * 16 / 2 + 8 - L.wW / 2), my = Math.max(0, (L.BH - L.av) / 2 + 6);
+  const cx0 = L.OX + (COLS - ROWS) * 8, cy0 = L.OY + 48, mx = Math.max(0, (COLS + ROWS) * 16 / 2 + 8 - L.viewW / 2), my = Math.max(0, (L.BH - L.av) / 2 + 6);
   return [clamp(hx - cx0 + MV.pan[0], -mx, mx), clamp(hy - 10 - cy0 + MV.pan[1], -my, my)];
 }
 // centre d'une case (au sol), en pixels du monde
