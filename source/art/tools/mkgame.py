@@ -44,7 +44,7 @@ for pid, f, wh in [("loup", "p_loup", 20), ("corbeau", "p_cor", 15), ("chouette"
 # poses refusées (la Reine levait deux pattes du même côté) : remplacées par une bascule du corps dans le code
 NO_POSE = {("reine", "up")}
 # gardiens : (art du jeu, fichier, hauteur dans la mine) ; poses repos / arme levée (annonce) / frappe
-for art, f, wh in [("chevalier_os", "b_ct", 52), ("reine", "b_rn", 40)]:
+for art, f, wh in [("chevalier_os", "b_ct", 52), ("reine", "b_rn", 40), ("ver", "b_ver", 54)]:
     ref = Image.open(f"{R}art/cut/{f}_rest.webp"); k = 420 / ref.height
     for pose, src in (("rest", "rest"), ("up", "up"), ("atk", "hit")):
         if (art, pose) in NO_POSE: continue

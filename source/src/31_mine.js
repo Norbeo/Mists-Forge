@@ -316,7 +316,14 @@ function drawUnit(x, u, v, t, dt) {
   if (u.hp <= 0 || v.dying) v.a = Math.max(0, v.a - dt * 2.2); else v.a = Math.min(1, v.a + dt * 3);
   const [bx, by] = wpos(v.gx, v.gy), px = Math.round(bx + v.off[0]), py = Math.round(by + v.off[1]);
   const sp = unitSprite(u, v);
-  if (u.under) { blit(x, sp, px, py + 2, 1); return; }
+  if (u.under) {
+    // ver enfoui : seul le tas de gravats de l'illustration dépasse du sol, qui tremble
+    const base = paintBase(u), nm = base && base + "_rest", m = nm && PAINT_META[nm];
+    if (m && paintImg(nm)) { const s = m.wh / m.ref, hh = m.h * s * .2, j = Math.sin(t * 30) * .6;
+      x.save(); x.beginPath(); x.rect(px - 40, py - hh, 80, hh + 6); x.clip(); drawPaint(x, nm, px + j, py + 2, s, false, v.a); x.restore(); }
+    else blit(x, sp, px, py + 2, 1);
+    return;
+  }
   const big = u.kind === "boss";
   x.fillStyle = "rgba(0,0,0,.45)"; x.beginPath(); x.ellipse(px, py + 1, big ? 13 : 7, big ? 4 : 2.5, 0, 0, 7); x.fill();
   const B = S.run.board, hh = hero(B);
