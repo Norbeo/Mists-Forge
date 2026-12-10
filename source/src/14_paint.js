@@ -48,3 +48,19 @@ function drawTilePaint(x, depth, t, gx, gy, px, py, block, alpha = 1) {
   x.save(); x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   x.drawImage(im, i * m.cw, 0, m.cw, m.h, px - 16, py - oy, w, h); x.restore(); return true;
 }
+
+// repères au sol peints au trait lisse (remplacent les losanges en pixels) : fill, inner, edge, dot, corner
+function diaVec(x, col, mode, px, py, alpha = 1) {
+  const dia = k => { x.beginPath(); x.moveTo(px, py - 8 * k); x.lineTo(px + 16 * k, py); x.lineTo(px, py + 8 * k); x.lineTo(px - 16 * k, py); x.closePath(); };
+  x.save(); x.globalAlpha *= alpha; x.fillStyle = x.strokeStyle = col; x.lineJoin = "round";
+  if (mode === "fill") { dia(1); x.fill(); }
+  else if (mode === "inner") { const g = x.createRadialGradient(px, py, 1, px, py, 15); g.addColorStop(0, col); g.addColorStop(1, col + "55"); x.fillStyle = g; dia(.86); x.fill(); }
+  else if (mode === "edge") { x.lineWidth = .9; dia(.9); x.stroke(); }
+  else if (mode === "dot") { x.shadowColor = col; x.shadowBlur = 4; x.beginPath(); x.ellipse(px, py, 3.2, 1.7, 0, 0, 7); x.fill(); }
+  else if (mode === "corner") { x.lineWidth = 1.2; x.lineCap = "round"; const k = .88, L = .32;
+    for (const [ax, ay, bx, by] of [[0, -8, 16, 0], [16, 0, 0, 8], [0, 8, -16, 0], [-16, 0, 0, -8]]) {
+      const A = [px + ax * k, py + ay * k], Bp = [px + bx * k, py + by * k];
+      x.beginPath(); x.moveTo(A[0] + (Bp[0] - A[0]) * L, A[1] + (Bp[1] - A[1]) * L); x.lineTo(A[0], A[1]); x.stroke();
+      x.beginPath(); x.moveTo(Bp[0] + (A[0] - Bp[0]) * L, Bp[1] + (A[1] - Bp[1]) * L); x.lineTo(Bp[0], Bp[1]); x.stroke(); } }
+  x.restore();
+}

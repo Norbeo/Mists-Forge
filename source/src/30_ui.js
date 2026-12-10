@@ -82,7 +82,7 @@ function rackKey() { return S ? WEAPON_IDS.filter(k => S.weapons[k]).map(k => WE
 function drawForgeScene(x, t, dt, o = {}) {
   // écran plus large que haut : décor de forge en paysage s'il est chargé
   const key = SC.w > SC.h && paintImg("bg_forge_l") ? "bg_forge_l" : "bg_forge", bg = paintImg(key);
-  if (!bg) return drawForgeScenePix(x, t, dt, o);
+  if (!bg) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#050302"; x.fillRect(0, 0, x.canvas.width, x.canvas.height); return; }
   // forge peinte : l'image couvre l'écran, l'enclume calée vers 55 % de la hauteur
   const B = PAINT_META[key], W = SC.w, H = SC.h, port = W < H, wide = key === "bg_forge_l";
   // portrait : l'image couvre l'écran ; paysage : la partie forge (enclume, forgeron) tient en hauteur, fond flou sur les côtés
@@ -204,11 +204,17 @@ function paintMarks(root) { root.querySelectorAll("canvas[data-cv]").forEach(c =
     // image peinte : canevas en haute définition (×3) et sans rendu pixelisé
     if (!c._hd) { c._hd = 1; c.style.width = c.width + "px"; c.style.height = c.height + "px"; c.width *= 3; c.height *= 3; c.classList.remove("px"); }
     const sc = Math.min(c.width * .92 / m.w, (c.height - 12) / m.h); drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 9, sc, false); return true; };
-  if (k === "arm" && !putPaint(smithPaint("rest", +v))) put(smithPix(smithLook(+v), "idle"));
-  if (k === "smith" && !putPaint(smithPaint("rest"))) put(smithPix(smithLook(), "idle"));
-  if (k === "pet" && !putPaint("pet_" + v + "_rest")) put(petPix(v, 0));
-  if (k === "crest") put(crestPix({ f: +v, c: +w2 }));
-  if (k === "foe" && !putPaint("mon_" + v + "_rest")) put(foeArt(v, 0));
+  // uniquement des illustrations peintes (plus de repli en pixels)
+  if (k === "arm") putPaint(smithPaint("rest", +v));
+  if (k === "smith") putPaint(smithPaint("rest"));
+  if (k === "pet") putPaint("pet_" + v + "_rest");
+  if (k === "foe") putPaint("mon_" + v + "_rest");
+  if (k === "wpn" && PAINT_META["wpn_" + v]) { // arme peinte, posée en biais
+    const nm = "wpn_" + v, im = paintImg(nm), m = PAINT_META[nm]; if (!im) { setTimeout(() => c.isConnected && paintMarks(c.parentNode), 300); return; }
+    if (!c._hd) { c._hd = 1; c.style.width = c.width + "px"; c.style.height = c.height + "px"; c.width *= 3; c.height *= 3; c.classList.remove("px"); }
+    const sc = c.height * 1.05 / m.h; x.save(); x.translate(c.width / 2, c.height / 2); x.rotate(.62); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    if (+w2 === 0 && c.closest(".unseen")) x.filter = "brightness(0)"; x.drawImage(im, -m.w * sc / 2, -m.h * sc / 2, m.w * sc, m.h * sc); x.restore(); return;
+  }
   if (k === "wpn") put(spr("wpnico|" + v + "|" + w2, 30, 30, g => drawWeapon(g, v, 8, 22, -45 * Math.PI / 180, WPN_MET[+w2 || 0]), { ax: 15, ay: 29 }));
 }); }
 ACT.forgeOpen = () => { sheet(forgeHTML(), { mount: paintMarks, onClose: () => refreshBars() }); };

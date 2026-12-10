@@ -76,4 +76,11 @@ json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 tL = Image.open(f"{R}art/raw/bg_title_l.png").convert("RGB"); tL.save(f"{R}assets/bg_title_l.webp", "WEBP", quality=82, method=6)
 meta["bg_title_l"] = {"w": tL.width, "h": tL.height, "ax": 0, "ay": 0, "forge": [0.527, 0.895]}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
+# armes peintes une par une (page 27 et suivantes) : art/cut/w_<art>.png → assets/wpn_<art>.webp (hauteur 420)
+import os
+for f in sorted(os.listdir(f"{R}art/cut")):
+    if f.startswith("w_") and f.endswith(".png"):
+        art = f[2:-4]; im = Image.open(f"{R}art/cut/{f}").convert("RGBA"); im = im.resize((round(im.width * 420 / im.height), 420), Image.LANCZOS)
+        im.save(f"{R}assets/wpn_{art}.webp", "WEBP", quality=88, method=6); meta[f"wpn_{art}"] = {"w": im.width, "h": im.height, "ax": im.width / 2, "ay": im.height}
+json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

@@ -250,7 +250,7 @@ function drawMine(x, t, dt) {
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(cave, (cw - iw) / 2, iy, iw, ih);
     if (iy > 0) for (const [a, d] of [[iy, 1], [iy + ih, -1]]) { const g = x.createLinearGradient(0, a, 0, a + d * ih * .12); g.addColorStop(0, "#030202"); g.addColorStop(1, "rgba(3,2,2,0)"); x.fillStyle = g; x.fillRect(0, Math.min(a, a + d * ih * .12), cw, ih * .12); }
     x.fillStyle = `rgba(0,0,0,${.18 + Math.sin(t * .7) * .04})`; x.fillRect(0, 0, cw, ch); x.imageSmoothingEnabled = false;
-  } else x.drawImage(caveBgPix(L.wW, L.wH, B.depth), 0, 0, L.wW * k, L.wH * k);
+  } else { x.fillStyle = "#030202"; x.fillRect(0, 0, L.wW * k, L.wH * k); }
   let sx = 0, sy = 0; if (MV.shake > 0) { MV.shake -= dt; sx = Math.round((Math.random() - .5) * 5 * MV.shake * 2); sy = Math.round((Math.random() - .5) * 4 * MV.shake * 2); }
   const ct = camTarget(), cf = Math.min(1, dt * 6); L.camX += (ct[0] - L.camX) * cf; L.camY += (ct[1] - L.camY) * cf;
   x.setTransform(k, 0, 0, k, Math.round((sx - L.camX) * k), Math.round((sy - L.camY) * k));
@@ -258,19 +258,19 @@ function drawMine(x, t, dt) {
   const h = hero(B), frame = Math.floor(t * 4) % 4, pulse = .55 + Math.sin(t * 5) * .25;
   // 1) le sol (dalles), de l'arrière vers l'avant
   const order = []; for (let d = 0; d < COLS + ROWS - 1; d++) for (let gx = 0; gx < COLS; gx++) { const gy = d - gx; if (gy >= 0 && gy < ROWS) order.push([gx, gy]); }
-  for (const [gx, gy] of order) { const tl = B.tiles[gy][gx], [px, py] = wpos(gx, gy); const ft = solid(tl) ? { t: "floor" } : tl; if (!drawTilePaint(x, B.depth, ft, gx, gy, px, py, false)) blit(x, floorTile(B.depth, ft, gx, gy, frame), px, py, 1); }
+  for (const [gx, gy] of order) { const tl = B.tiles[gy][gx], [px, py] = wpos(gx, gy); const ft = solid(tl) ? { t: "floor" } : tl; drawTilePaint(x, B.depth, ft, gx, gy, px, py, false); }
   // 2) aides de jeu sur le sol
   const playing = B.phase === "player" && !MV.busy;
   const threat = !B.cleared ? threatMap(B) : new Map();
-  for (const [k2] of threat) { const [gx, gy] = k2.split(",").map(Number); if (solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); blit(x, diaOver("#ff3c1e", "inner"), px, py, 1, false, .2); }
-  for (const e of foes(B)) if (e.intent && e.intent.tiles) for (const [gx, gy] of e.intent.tiles) { if (!inB(gx, gy) || solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); blit(x, diaOver("#ff2a14", "inner"), px, py, 1, false, .3 + pulse * .25); blit(x, diaOver("#ff6a4a", "edge"), px, py, 1, false, .7); }
-  if (B.rocks) for (const [gx, gy] of B.rocks) { const [px, py] = wpos(gx, gy); blit(x, diaOver("#000000", "inner"), px, py, 1, false, .35 + pulse * .2); drawIcon(x, "boom", px, py, .3, "rgba(255,180,120,.9)", 1); }
+  for (const [k2] of threat) { const [gx, gy] = k2.split(",").map(Number); if (solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); diaVec(x, "#ff3c1e", "inner", px, py, .2); }
+  for (const e of foes(B)) if (e.intent && e.intent.tiles) for (const [gx, gy] of e.intent.tiles) { if (!inB(gx, gy) || solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); diaVec(x, "#ff2a14", "inner", px, py, .3 + pulse * .25); diaVec(x, "#ff6a4a", "edge", px, py, .7); }
+  if (B.rocks) for (const [gx, gy] of B.rocks) { const [px, py] = wpos(gx, gy); diaVec(x, "#000000", "inner", px, py, .35 + pulse * .2); drawIcon(x, "boom", px, py, .3, "rgba(255,180,120,.9)", 1); }
   if (playing && h) {
-    if (!h.st.web && !B.cleared) for (const [k2] of reachable(B, h, B.mv)) { const [gx, gy] = k2.split(",").map(Number), [px, py] = wpos(gx, gy); blit(x, diaOver("#ffd27a", "dot"), px, py, 1, false, .55 + pulse * .3); blit(x, diaOver("#ffd27a", "edge"), px, py, 1, false, .14); }
-    if (B.atk > 0) for (const tg of weaponTargets(B, h)) { const [px, py] = wpos(tg.x, tg.y); blit(x, diaOver("#ff9a3a", "corner"), px, py - (solid(tileAt(B, tg.x, tg.y)) ? HW : 0), 1, false, .7 + pulse * .3); }
+    if (!h.st.web && !B.cleared) for (const [k2] of reachable(B, h, B.mv)) { const [gx, gy] = k2.split(",").map(Number), [px, py] = wpos(gx, gy); diaVec(x, "#ffd27a", "dot", px, py, .55 + pulse * .3); diaVec(x, "#ffd27a", "edge", px, py, .14); }
+    if (B.atk > 0) for (const tg of weaponTargets(B, h)) { const [px, py] = wpos(tg.x, tg.y); diaVec(x, "#ff9a3a", "corner", px, py - (solid(tileAt(B, tg.x, tg.y)) ? HW : 0), .7 + pulse * .3); }
   }
-  if (B.cleared && B.stairs) { const [px, py] = wpos(B.stairs[0], B.stairs[1]); blit(x, diaOver("#ffd27a", "edge"), px, py, 1, false, .5 + pulse * .5); }
-  for (const f of MV.fx) if (f.tile) { f.t += dt; const q = f.t / f.life; if (q >= 1) { f.done = 1; continue; } const [gx, gy] = f.tile; if (!inB(gx, gy)) continue; const [px, py] = wpos(gx, gy); blit(x, diaOver(f.col, "fill"), px, py, 1, false, .5 * (1 - q)); }
+  if (B.cleared && B.stairs) { const [px, py] = wpos(B.stairs[0], B.stairs[1]); diaVec(x, "#ffd27a", "edge", px, py, .5 + pulse * .5); }
+  for (const f of MV.fx) if (f.tile) { f.t += dt; const q = f.t / f.life; if (q >= 1) { f.done = 1; continue; } const [gx, gy] = f.tile; if (!inB(gx, gy)) continue; const [px, py] = wpos(gx, gy); diaVec(x, f.col, "fill", px, py, .5 * (1 - q)); }
   // 3) blocs et unités triés par profondeur
   const units = B.units.filter(u => (u.hp > 0 || (MV.vis[u.id] && MV.vis[u.id].a > .02)));
   const D = [];
@@ -283,8 +283,8 @@ function drawMine(x, t, dt) {
     if (d[1] !== 0) { drawUnit(x, d[2], d[3], t, dt); continue; }
     const [gx, gy, tl] = [d[2], d[3], d[4]], [px, py] = wpos(gx, gy), over = hov && blockHit(gx, gy, hov[0], hov[1]);
     const al = over ? .14 : hides(gx, gy) ? .6 : 1;
-    if (!drawTilePaint(x, B.depth, tl, gx, gy, px, py, true, al)) blit(x, blockTile(B.depth, tl, gx, gy), px, py, 1, false, al);
-    if (al < 1) blit(x, diaOver(tl.t === "ore" ? ORE_GLOW[tl.ore] : "#d8c8b0", "edge"), px, py - HW, 1, false, over ? .55 : .25);
+    drawTilePaint(x, B.depth, tl, gx, gy, px, py, true, al);
+    if (al < 1) diaVec(x, tl.t === "ore" ? ORE_GLOW[tl.ore] : "#d8c8b0", "edge", px, py - HW, over ? .55 : .25);
   }
   // 4) lumières (lave, filons, escalier, lanterne du forgeron)
   x.save(); x.globalCompositeOperation = "lighter";
@@ -315,13 +315,13 @@ function drawUnit(x, u, v, t, dt) {
   v.flash = Math.max(0, v.flash - dt * 4);
   if (u.hp <= 0 || v.dying) v.a = Math.max(0, v.a - dt * 2.2); else v.a = Math.min(1, v.a + dt * 3);
   const [bx, by] = wpos(v.gx, v.gy), px = Math.round(bx + v.off[0]), py = Math.round(by + v.off[1]);
-  const sp = unitSprite(u, v);
+  // (sprite en pixels supprimé)
   if (u.under) {
     // ver enfoui : seul le tas de gravats de l'illustration dépasse du sol, qui tremble
     const base = paintBase(u), nm = base && base + "_rest", m = nm && PAINT_META[nm];
     if (m && paintImg(nm)) { const s = m.wh / m.ref, hh = m.h * s * .2, j = Math.sin(t * 30) * .6;
       x.save(); x.beginPath(); x.rect(px - 40, py - hh, 80, hh + 6); x.clip(); drawPaint(x, nm, px + j, py + 2, s, false, v.a); x.restore(); }
-    else blit(x, sp, px, py + 2, 1);
+    // (pas de repli en pixels)
     return;
   }
   const big = u.kind === "boss";
@@ -330,7 +330,7 @@ function drawUnit(x, u, v, t, dt) {
   let face = v.face; if (u.side === "e" && hh) { const d = scrDir(hh.x - u.x, hh.y - u.y); face = d || face; v.face = face; }
   const fly = (u.kind === "foe" && MONSTERS[u.foe].fly) || u.fly, bob = fly ? Math.round(Math.sin(t * 3 + u.id) * 2) - (u.kind === "boss" ? 10 : 5) : (v.pose === "idle" && Math.sin(t * 2.6 + u.id) > .55 ? -1 : 0);
   const al = v.a * (u.st.phased ? .45 : 1);
-  let topY = py + bob - sp.ay + 2;
+  let topY = py + bob - 30;
   if (u.kind === "hero" && smithPainted()) {
     // forgeron peint : marteau levé puis frappe ; petit rebond quand il marche
     const pose = v.pose === "strike" ? (v.pt > .2 ? "up" : "hit") : "rest", nm = smithPaint(pose), s = 36 / 640;
@@ -352,10 +352,7 @@ function drawUnit(x, u, v, t, dt) {
     if (v.flash > 0) drawPaint(x, nm, 0, 0, s, face < 0, v.flash * .8 * al, paintWhite(nm));
     x.restore();
     topY = yy - m.wh;
-  } else {
-    blit(x, sp, px, py + bob + (big ? 2 : 1), 1, face < 0, al);
-    if (v.flash > 0) blit(x, whiteSpr(sp), px, py + bob + (big ? 2 : 1), 1, face < 0, v.flash * .8 * al);
-  }
+  } // plus de sprites en pixels : l'illustration peinte arrive avant l'affichage (paintGate)
   if (u.hp <= 0) return;
   // points de vie : petits carrés sous les pieds
   const n = u.hpMax, ty = py + 4;
