@@ -38,7 +38,7 @@ function go(name, arg) {
 }
 function refreshBars() { const S2 = SCREENS[UI.screen]; if (S2.top) $("#top").innerHTML = S2.top(UI.arg); if (S2.bot) $("#bot").innerHTML = S2.bot(UI.arg); }
 function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.innerHTML = m; $("#toasts").appendChild(t); setTimeout(() => t.remove(), 3100); }
-function sheet(html, o = {}) { const s = $("#sheet"); s.hidden = false; s.innerHTML = `<div class="box"><div class="grab"></div>${html}</div>`; s.onclick = e => { if (e.target === s && o.close !== false) closeSheet(); }; if (o.mount) o.mount(s); UI.sheetClose = o.onClose; }
+function sheet(html, o = {}) { const s = $("#sheet"); s.hidden = false; s.innerHTML = `<div class="box"><i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i><div class="grab"></div>${o.close !== false ? `<button class="x" data-a="close" aria-label="Fermer">✕</button>` : ""}${html}</div>`; s.onclick = e => { if (e.target === s && o.close !== false) closeSheet(); }; if (o.mount) o.mount(s); UI.sheetClose = o.onClose; }
 function closeSheet() { const s = $("#sheet"); s.hidden = true; s.innerHTML = ""; const f = UI.sheetClose; UI.sheetClose = null; if (f) f(); }
 ACT.close = closeSheet;
 function events() {
@@ -80,15 +80,19 @@ const FG = { fx: [], hammer: 0, lastHit: 0 };
 function forgeLay() { const dpr = SC.dpr, Wd = SC.w * dpr, Hd = SC.h * dpr, port = SC.w < SC.h; const kd = Math.max(1, Math.floor(Math.min(Wd / (port ? 124 : 160), Hd / (port ? 230 : 190)))); const w = Math.ceil(Wd / kd), h = Math.ceil(Hd / kd); return { kd, w, h, fy: Math.round(h * (port ? .56 : .62)), cx: Math.round(w / 2) }; }
 function rackKey() { return S ? WEAPON_IDS.filter(k => S.weapons[k]).map(k => WEAPONS[k].art + ":" + S.weapons[k].tier).join(",") : "marteau:0"; }
 function drawForgeScene(x, t, dt, o = {}) {
-  const bg = paintImg("bg_forge");
+  // écran plus large que haut : décor de forge en paysage s'il est chargé
+  const key = SC.w > SC.h && paintImg("bg_forge_l") ? "bg_forge_l" : "bg_forge", bg = paintImg(key);
   if (!bg) return drawForgeScenePix(x, t, dt, o);
   // forge peinte : l'image couvre l'écran, l'enclume calée vers 55 % de la hauteur
-  const B = PAINT_META.bg_forge, W = SC.w, H = SC.h, port = W < H;
+  const B = PAINT_META[key], W = SC.w, H = SC.h, port = W < H, wide = key === "bg_forge_l";
   // portrait : l'image couvre l'écran ; paysage : la partie forge (enclume, forgeron) tient en hauteur, fond flou sur les côtés
   const side = sidePanelW(), topH = side ? ($("#top").offsetHeight || 48) : 0;
-  const cover = Math.max(W / B.w, H / B.h), s = port ? cover * 1.02 : side ? (H - topH - 6) / (.5 * B.h) : Math.min(cover, H / (.56 * B.h));
+  const cover = Math.max(W / B.w, H / B.h); let s = port ? cover * 1.02 : side ? (H - topH - 6) / (.5 * B.h) : Math.min(cover, H / (.56 * B.h));
   const ay = B.anvil[1] * B.h * s;
   let ox = (W - side) / 2 - B.w * s * (port ? .5 : .46), oy = side ? topH - .15 * B.h * s : H * .5 - ay;
+  if (wide) { // paysage : l'image couvre l'écran, l'enclume au centre de la zone libre (à gauche du panneau de boutons)
+    s = Math.max(W / B.w, H / B.h) * 1.01; ox = clamp((W - side) / 2 - B.anvil[0] * B.w * s, W - B.w * s, 0); oy = clamp(H * (side ? .58 : .55) - B.anvil[1] * B.h * s, H - B.h * s, 0);
+  }
   if (port) ox = clamp(ox, W - B.w * s, 0); oy = clamp(oy, H - B.h * s, 0);
   x.setTransform(SC.dpr, 0, 0, SC.dpr, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   x.fillStyle = "#050302"; x.fillRect(0, 0, W, H);
@@ -101,7 +105,7 @@ function drawForgeScene(x, t, dt, o = {}) {
   if (B.w * s < W - 2) { // fondu des bords de l'image dans le flou
     for (const [a, d] of [[ox, 1], [ox + B.w * s, -1]]) { const g = x.createLinearGradient(a, 0, a + d * 70, 0); g.addColorStop(0, "rgba(5,3,2,.85)"); g.addColorStop(1, "rgba(5,3,2,0)"); x.fillStyle = g; x.fillRect(Math.min(a, a + d * 70), 0, 70, H); }
   }
-  const fire = [ox + .27 * B.w * s, oy + .33 * B.h * s], fl = .22 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
+  const fp = B.fire || [.27, .33], fire = [ox + fp[0] * B.w * s, oy + fp[1] * B.h * s], fl = .22 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
   x.save(); x.globalCompositeOperation = "lighter"; glow(x, fire[0], fire[1], 170 * s, "#ff6a1a", fl); x.restore();
   if (Math.random() < dt * 10) FG.fx.push({ x: fire[0] + (Math.random() - .5) * 120 * s, y: fire[1], vx: (Math.random() - .5) * 12, vy: -30 - Math.random() * 40, g: -4, t: 0, life: 1.6 + Math.random(), col: Math.random() < .5 ? "#ffb04a" : "#ff6a1a", sz: 2, fire: 1 });
   const drawFx = fire => { x.save(); x.globalCompositeOperation = "lighter"; for (const f of FG.fx) { if (!!f.fire !== fire) continue; f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life); x.fillStyle = f.col; x.fillRect(f.x, f.y, f.sz || 2, f.sz || 2); } x.restore(); };
@@ -120,7 +124,7 @@ function drawForgeScene(x, t, dt, o = {}) {
       if (!hitNow) FG.hammer = 0;
       let sh = 0; if (FG.shake > 0) { FG.shake -= dt; sh = (Math.random() - .5) * 3; }
       x.save(); x.translate(sh, 0); drawPaint(x, nm, fx, fy, sc, false); x.restore();
-      const FR = PAINT_META.bg_forge_front, fr = paintImg("bg_forge_front"); if (FR && fr) x.drawImage(fr, ox + FR.x * s, oy + FR.y * s, FR.w * s, FR.h * s);
+      const FR = PAINT_META[key + "_front"], fr = paintImg(key + "_front"); if (FR && fr) x.drawImage(fr, ox + FR.x * s, oy + FR.y * s, FR.w * s, FR.h * s);
       if (hitNow) { // seule la tête du marteau (et le bout du manche) repasse devant l'enclume
         const hp = PAINT_META[nm]; x.save(); x.translate(sh, 0); x.beginPath(); x.rect(fx + (hp.hx - hp.ax - 45) * sc, fy + (hp.hy - hp.ay - 30) * sc, 72 * sc, 90 * sc); x.clip(); drawPaint(x, nm, fx, fy, sc, false); x.restore(); }
       x.save(); x.globalCompositeOperation = "lighter"; glow(x, tx, ty, (hitNow ? 90 : 40) * s * 2, "#ff9a3a", hitNow ? .5 : .2); x.restore();
@@ -197,7 +201,9 @@ function paintMarks(root) { root.querySelectorAll("canvas[data-cv]").forEach(c =
   const put = (sp, by) => { const sc = Math.max(1, Math.floor(Math.min(c.width / sp.width, (c.height - 2) / sp.height))); blit(x, sp, Math.round(c.width / 2 - (sp.width / 2 - sp.ax) * sc), by != null ? by : c.height - 2 - (sp.height - 1 - sp.ay) * sc, sc); };
   // forgeron peint s'il est chargé (sinon pixels, et on repeint quand l'image arrive)
   const putPaint = nm => { const im = paintImg(nm), m = PAINT_META[nm]; if (!m) return false; if (!im) { setTimeout(() => c.isConnected && paintMarks(c.parentNode), 300); return false; }
-    const sc = Math.min(c.width * .92 / m.w, (c.height - 4) / m.h); drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 3, sc, false); return true; };
+    // image peinte : canevas en haute définition (×3) et sans rendu pixelisé
+    if (!c._hd) { c._hd = 1; c.style.width = c.width + "px"; c.style.height = c.height + "px"; c.width *= 3; c.height *= 3; c.classList.remove("px"); }
+    const sc = Math.min(c.width * .92 / m.w, (c.height - 12) / m.h); drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 9, sc, false); return true; };
   if (k === "arm" && !putPaint(smithPaint("rest", +v))) put(smithPix(smithLook(+v), "idle"));
   if (k === "smith" && !putPaint(smithPaint("rest"))) put(smithPix(smithLook(), "idle"));
   if (k === "pet" && !putPaint("pet_" + v + "_rest")) put(petPix(v, 0));

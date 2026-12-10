@@ -66,4 +66,10 @@ meta["bg_title"] = {"w": tl.width, "h": tl.height, "ax": 0, "ay": 0, "forge": [0
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 meta["ui_icons"] = {"w": 128 * 12, "h": 128, "ax": 0, "ay": 0, "cells": ["iron", "gem", "essence", "ember", "map", "daily", "anvil", "paw", "book", "gear", "star", "hammer"]}  # planche page 24 (MAHdXjUgpcU), atlas fait à la main (cut.py par case)
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
+# forge en paysage (page 25, MAHdXq2W-Ao) + son enclume détourée (cut.py) posée devant le forgeron
+fl = Image.open(f"{R}art/raw/bg_forge_l.jpg").convert("RGB"); fl.save(f"{R}assets/bg_forge_l.webp", "WEBP", quality=82, method=6)
+meta["bg_forge_l"] = {"w": fl.width, "h": fl.height, "ax": 0, "ay": 0, "anvil": [0.49, 0.53], "hit": [1060, 499], "smith": 1.19, "fire": [0.183, 0.43]}
+ol = Image.open(f"{R}art/cut/anvil_l.png").convert("RGBA"); ol.save(f"{R}assets/bg_forge_l_front.webp", "WEBP", quality=88, method=6)
+meta["bg_forge_l_front"] = {"w": ol.width, "h": ol.height, "ax": 0, "ay": 0, "x": 684, "y": 529}
+json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

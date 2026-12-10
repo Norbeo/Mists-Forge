@@ -100,4 +100,24 @@ p{margin:6px 0;line-height:1.45}.dim{color:var(--dim)}.small{font-size:13px}.goo
 .item.done{opacity:.6}
 .score{font-family:var(--f-t);font-size:54px;line-height:1;color:#e8dcff;text-shadow:0 4px 0 #2a1848,0 0 24px #8a5aff}.score small{display:block;font-family:var(--f-h);font-size:13px;color:#c49cff;margin-top:6px;text-shadow:none}.score.sm{font-size:30px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ——— fenêtres « forgées » (8 déc.) : cadre de fer et laiton, coins ornés, titres gravés ——— */
+#sheet{background:radial-gradient(ellipse at 50% 100%,#2a0c0499,#000c 70%);backdrop-filter:blur(2px)}
+#sheet .box{position:relative;background:radial-gradient(ellipse at 50% -10%,#3a1e0f 0%,#1a110c 38%,#0b0706 100%),#0b0706;border:1px solid #8a5a30;box-shadow:0 0 0 3px #140c08,0 0 0 4px #5a3a20,inset 0 0 0 1px #000,inset 0 0 40px #000c,0 -10px 50px #ff6a1a22;padding-top:22px}
+#sheet .box::before{content:"";position:absolute;inset:6px;border:1px solid #c8904a33;border-radius:3px;pointer-events:none}
+#sheet .orn{position:absolute;width:16px;height:16px;background:linear-gradient(135deg,#f0c070,#8a5420);transform:rotate(45deg);box-shadow:0 0 8px #ff9a3a66;z-index:2;pointer-events:none}
+#sheet .orn.tl{left:-8px;top:-8px}#sheet .orn.tr{right:-8px;top:-8px}#sheet .orn.bl{left:-8px;bottom:-8px}#sheet .orn.br{right:-8px;bottom:-8px}
+#sheet .x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:1px solid #6a4428;background:radial-gradient(#2a1810,#0c0806);color:#e8c08a;font-size:16px;cursor:pointer;z-index:3}
+#sheet h2{text-align:center;font-size:22px;letter-spacing:.06em;color:#ffcf8a;text-shadow:0 2px 0 #3a1206,0 0 18px #ff7a2a66;display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 30px 12px}
+#sheet h2::before,#sheet h2::after{content:"";flex:1;max-width:46px;min-width:14px;height:1px;background:linear-gradient(90deg,#0000,#c8904a)}
+#sheet h2::after{background:linear-gradient(90deg,#c8904a,#0000)}
+.tabs .btn{background:linear-gradient(#24160f,#0e0907);border-color:#4a3020;font-size:12px}
+.tabs .btn.on{background:linear-gradient(#4a2410,#1e0e07);border-color:#ffa050;color:#ffd9a0}
+.card,.item{background:linear-gradient(#1c120d,#0a0605);border:1px solid #4a3020;box-shadow:inset 0 0 0 1px #000,inset 0 0 18px #0009}
+.card h3,.item h3{font-family:var(--f-h);letter-spacing:.03em}
+.card.on,.item.on{border-color:#ffa050;box-shadow:inset 0 0 0 1px #000,inset 0 0 22px #ff7a2a33,0 0 16px #ff7a2a44}
+.card canvas{border-radius:3px;background:radial-gradient(ellipse at 50% 70%,#3a1c0e,#0a0605 75%)}
+.card.unseen canvas{background:none;filter:brightness(0) drop-shadow(0 0 1px #c8904a) drop-shadow(0 0 8px #ff7a2a66)}
+.card.unseen h3{color:#6a5442}
+.prog{background:#0a0605;border:1px solid #3a2618}.prog i{background:linear-gradient(90deg,#a8401a,#ffb060)}
 </style>
