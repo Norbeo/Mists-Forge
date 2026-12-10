@@ -155,7 +155,11 @@ async function play(ev) {
         await mwait(e.k === "eatk" ? 170 : 130); break;
       }
       case "hit": if (v) { v.flash = 1; v.pose = "hurt"; v.pt = .3; sparks(P[0], P[1] - 14, u.side === "e" ? "#ffb060" : "#ff4a3a", 10); pop(P[0], P[1] - 30, "-" + e.dmg, u.side === "h" ? "#ff5a4a" : "#ffe0a0", u.kind === "hero"); if (u.kind === "hero") { MV.shake = .25; MV.flash = .25; refreshBars(); } sfx("hit"); await mwait(90); } break;
-      case "die": if (v) { v.dying = 1; sparks(P[0], P[1] - 12, "#6a4a3a", 16, 45); sfx(u.kind === "boss" ? "die" : "hit"); await mwait(u.kind === "boss" ? 700 : 180); } break;
+      case "die": if (v) { v.dying = 1; sparks(P[0], P[1] - 12, "#6a4a3a", 16, 45); sfx(u.kind === "boss" ? "die" : "hit");
+        if (u.kind === "boss") { // le gardien s'effondre en cendres : secousse, vagues de braises et de cendre, titre
+          MV.shake = .7; sfx("fall"); pop(P[0], P[1] - 70, "Gardien vaincu", "#ffcf8a", true);
+          for (let w = 0; w < 5; w++) { sparks(P[0] + (Math.random() - .5) * 20, P[1] - 10 - w * 9, w % 2 ? "#ff8a3a" : "#8a7a6a", 22, 40 + w * 10); await mwait(260); }
+        } else await mwait(180); } break;
       case "push": if (v) { v.tgx = e.to[0]; v.tgy = e.to[1]; pop(P[0], P[1] - 32, "Repoussé", "#ffb060"); await mwait(120); } break;
       case "bump": if (v) { const [a, b] = wpos(u.x + e.dir[0], u.y + e.dir[1]), [c, d] = wpos(u.x, u.y); v.off = [(a - c) * .3, (b - d) * .3]; MV.shake = .15; pop(P[0], P[1] - 36, "Choc !", "#ffb060"); sfx("heavy"); await mwait(90); } break;
       case "mine": { const [x0, y0] = wpos(e.x, e.y); sparks(x0, y0 - 16, ORE_GLOW[e.ore], 22, 70); pop(x0, y0 - 26, `+${e.n} ${ORE_TXT[e.ore]}`, ORE_GLOW[e.ore], true); sfx("mine"); refreshBars(); await mwait(160); break; }
@@ -313,7 +317,7 @@ function drawUnit(x, u, v, t, dt) {
   v.off = [v.off[0] * Math.pow(.0004, dt), v.off[1] * Math.pow(.0004, dt)];
   if (v.pt > 0) { v.pt -= dt; if (v.pt <= 0) v.pose = "idle"; }
   v.flash = Math.max(0, v.flash - dt * 4);
-  if (u.hp <= 0 || v.dying) v.a = Math.max(0, v.a - dt * 2.2); else v.a = Math.min(1, v.a + dt * 3);
+  if (u.hp <= 0 || v.dying) v.a = Math.max(0, v.a - dt * (u.kind === "boss" ? .55 : 2.2)); else v.a = Math.min(1, v.a + dt * 3);
   const [bx, by] = wpos(v.gx, v.gy), px = Math.round(bx + v.off[0]), py = Math.round(by + v.off[1]);
   // (sprite en pixels supprimé)
   if (u.under) {
@@ -336,7 +340,7 @@ function drawUnit(x, u, v, t, dt) {
     const pose = v.pose === "strike" ? (v.pt > .2 ? "up" : "hit") : "rest", nm = smithPaint(pose), s = 36 / 640;
     const walk = Math.hypot(v.tgx - v.gx, v.tgy - v.gy) > .03, wb = walk ? -Math.abs(Math.sin(t * 16)) * 2.2 : 0;
     const flip = face < 0, yy = py + 1 + wb, rot = walk ? Math.sin(t * 16) * .04 : 0;
-    x.save(); x.translate(px, yy); x.rotate(rot);
+    x.save(); x.translate(px, yy); x.rotate(rot); if (!walk && pose === "rest") { const br = Math.sin(t * 2) * .016; x.scale(1 - br * .4, 1 + br); }
     drawPaint(x, nm, 0, 0, s, flip, al);
     if (v.flash > 0) drawPaint(x, nm, 0, 0, s, flip, v.flash * .8 * al, paintWhite(nm));
     x.restore(); topY = yy - 36;
@@ -348,16 +352,25 @@ function drawUnit(x, u, v, t, dt) {
     // gardien sans pose « arme levée » : il se cabre (bascule vers l'arrière) pendant qu'il annonce ses cases
     const rear = u.kind === "boss" && u.intent && u.intent.tiles && !up && v.pose !== "strike" ? -.1 - Math.sin(t * 6) * .02 : 0;
     x.save(); x.translate(px, yy); if (rear) { x.rotate(face < 0 ? -rear : rear); x.translate(0, -1.5); }
+    if (v.pose !== "strike") { const br = Math.sin(t * (fly ? 5 : 2.2) + u.id * 1.7) * (u.kind === "boss" ? .022 : .028); x.scale(1 - br * .4, 1 + br); x.rotate(Math.sin(t * 1.3 + u.id) * .012); } // respiration, léger balancement
+    if (u.kind === "boss" && (u.hp <= 0 || v.dying)) x.filter = `grayscale(${1 - v.a}) brightness(${.35 + .65 * v.a})`; // cendres
     drawPaint(x, nm, 0, 0, s, face < 0, al);
     if (v.flash > 0) drawPaint(x, nm, 0, 0, s, face < 0, v.flash * .8 * al, paintWhite(nm));
     x.restore();
     topY = yy - m.wh;
   } // plus de sprites en pixels : l'illustration peinte arrive avant l'affichage (paintGate)
   if (u.hp <= 0) return;
-  // points de vie : petits carrés sous les pieds
-  const n = u.hpMax, ty = py + 4;
-  if (n <= 10) { const w = n * 3 - 1; for (let i = 0; i < n; i++) { x.fillStyle = "#0c0807"; x.fillRect(px - w / 2 + i * 3 - 1 | 0, ty - 1, 4, 4); } for (let i = 0; i < n; i++) { x.fillStyle = i < u.hp ? (u.side === "e" ? "#e0503a" : "#7ad07a") : "#3a2a24"; x.fillRect(px - w / 2 + i * 3 | 0, ty, 2, 2); } }
-  else { const w = big ? 30 : 20; x.fillStyle = "#0c0807"; x.fillRect(px - w / 2 - 1, ty - 1, w + 2, 4); x.fillStyle = "#3a2a24"; x.fillRect(px - w / 2, ty, w, 2); x.fillStyle = u.side === "e" ? "#e0503a" : "#7ad07a"; x.fillRect(px - w / 2, ty, Math.round(w * u.hp / n), 2); }
+  // points de vie : jauge forgée sous les pieds (cadre sombre, liseré laiton, crans par PV, lueur de la couleur du camp)
+  { const n = u.hpMax, w = Math.min(big ? 34 : 24, 6 + n * 2.6), ty = py + 4.5, hpF = Math.max(0, u.hp) / n, col = u.side === "e" ? ["#ff6a4a", "#a8201a"] : ["#9ff08a", "#2e8a3a"];
+    v.hpShow = v.hpShow == null ? hpF : v.hpShow + (hpF - v.hpShow) * Math.min(1, dt * 6);
+    const rr = (X, Y, W, H, R) => { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); };
+    x.save(); x.globalAlpha *= v.a;
+    rr(px - w / 2 - 1.2, ty - 1.2, w + 2.4, 4.4, 1.6); x.fillStyle = "#0a0605"; x.fill(); x.lineWidth = .6; x.strokeStyle = "#8a6a40"; x.stroke();
+    if (v.hpShow > hpF) { x.fillStyle = "#f0e0c0"; rr(px - w / 2, ty, w * v.hpShow, 2, .9); x.fill(); } // dégât qui s'efface
+    const g = x.createLinearGradient(0, ty, 0, ty + 2); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g;
+    if (hpF > 0) { rr(px - w / 2, ty, Math.max(1.4, w * hpF), 2, .9); x.fill(); }
+    if (n > 1 && n <= 16) { x.fillStyle = "#0a0605cc"; for (let k = 1; k < n; k++) x.fillRect(px - w / 2 + w * k / n - .25, ty, .5, 2); }
+    x.restore(); }
   if (u.side === "e") {
     const top = topY;
     let tag = null; if (u.st.stun) tag = ["stun", "#ffd84a"]; else if (u.kind === "foe" && u.foe === "gelee") tag = [String(u.fuse), "#c8f04a"]; else if (u.intent && u.intent.type === "summon") tag = ["skull", "#c49cff"]; else if (u.st.mark) tag = ["mark", "#ff5a5a"];

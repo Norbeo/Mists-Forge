@@ -20,6 +20,6 @@ rm -rf dist && mkdir -p dist
   echo "$PWAHEAD"; cat src/head.html; echo '</head><body>'; cat src/body.html
   echo '<script>window.FB_SW = 1;</script><script>'; cat $OUT; echo '</script></body></html>'; } > dist/index.html
 cp pwa/manifest.webmanifest pwa/*.png dist/ 2>/dev/null
-mkdir -p dist/assets dist/sfx && cp assets/*.webp dist/assets/ && cp sfx/*.mp3 dist/sfx/
+mkdir -p dist/assets dist/sfx dist/music && cp assets/*.webp dist/assets/ && cp sfx/*.mp3 dist/sfx/ && cp music/*.mp3 dist/music/
 sed "s/__VERSION__/$VER/" pwa/sw.template.js > dist/sw.js
 echo "build ok · $(wc -c < index.html) octets · v$VER"

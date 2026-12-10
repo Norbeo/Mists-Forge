@@ -120,4 +120,13 @@ p{margin:6px 0;line-height:1.45}.dim{color:var(--dim)}.small{font-size:13px}.goo
 .card.unseen canvas{background:none;filter:brightness(0) drop-shadow(0 0 1px #c8904a) drop-shadow(0 0 8px #ff7a2a66)}
 .card.unseen h3{color:#6a5442}
 .prog{background:#0a0605;border:1px solid #3a2618}.prog i{background:linear-gradient(90deg,#a8401a,#ffb060)}
+
+#veil{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 60%,#2a0e04,#000 70%)}
+#veil.on{animation:veil .75s ease-out}
+@keyframes veil{0%{opacity:1}35%{opacity:.92}100%{opacity:0}}
+#veil i{position:absolute;bottom:20%;width:3px;height:3px;border-radius:50%;background:#ffb060;box-shadow:0 0 6px #ff7a2a;opacity:0}
+#veil.on i{animation:ember .75s ease-out}
+#veil i:nth-child(1){left:22%;animation-delay:0s}#veil i:nth-child(2){left:38%;animation-delay:.05s}#veil i:nth-child(3){left:50%;animation-delay:.02s}#veil i:nth-child(4){left:61%;animation-delay:.08s}#veil i:nth-child(5){left:74%;animation-delay:.04s}#veil i:nth-child(6){left:85%;animation-delay:.1s}
+@keyframes ember{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-45vh) translateX(10px)}}
+.item canvas.wpnc{flex:none;background:radial-gradient(ellipse at 50% 60%,#3a1c0e,#0a0605 75%);border-radius:3px;border:1px solid #3a2618}
 </style>

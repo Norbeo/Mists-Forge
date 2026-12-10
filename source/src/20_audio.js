@@ -100,8 +100,24 @@ function ambience(kind) {
   if (kind === "fire") { for (let i = 0; i < 5; i++) n(.04, .07, { f: 2500 + Math.random() * 2500, q: 2, at: Math.random() * 1.4 }); n(1.5, .03, { f: 200, type: "lowpass" }); }
   if (kind === "choir" && Math.random() < .5) { const f = 330 * Math.pow(2, [0, 3, 7, 10][Math.floor(Math.random() * 4)] / 12); for (const dt of [0, .006]) p(f * (1 + dt), 2.6, .02, { a: 1.1, type: "triangle" }); }
 }
+// musiques enregistrées (Kenney « Music Loops », CC0) : music/<piste>.mp3, assombries (tempo −8 %, aigus coupés) ; la nappe synthétique se tait quand une piste joue
+const TRACK_OF = k => k === "bastion" || k === "titre" ? "forge" : k === "b0" || k === "b1" ? "mine_a" : k === "b2" || k === "b3" ? "mine_b" : k === "b4" || k === "boss" ? "mine_c" : null;
+const TRACKS = {};
+function trackLoad(name, then) {
+  if (TRACKS[name]) { if (TRACKS[name].buf) then(TRACKS[name].buf); return; }
+  TRACKS[name] = {}; fetch("music/" + name + ".mp3?v=" + (window.ART_V || 1)).then(r => r.arrayBuffer()).then(b => SND.ctx.decodeAudioData(b)).then(buf => { TRACKS[name].buf = buf; if (TRACK_OF(SND.mKind) === name) then(buf); }).catch(() => { });
+}
+function trackPlay(kind) {
+  const name = TRACK_OF(kind), c = SND.ctx; if (!c) return false;
+  if (SND.trk && SND.trk.name === name) return true;
+  if (SND.trk) { const o = SND.trk; o.g.gain.setTargetAtTime(0, c.currentTime, .6); setTimeout(() => { try { o.src.stop(); } catch (e) { } }, 3000); SND.trk = null; }
+  if (!name) return false;
+  trackLoad(name, buf => { if (SND.trk && SND.trk.name === name) return; const src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; src.loop = true; src.loopStart = .03; src.loopEnd = buf.duration - .03;
+    g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, 1.2); src.connect(g); g.connect(SND.music); src.start(); SND.trk = { name, src, g }; });
+  return true;
+}
 function musicPlay(kind) {
-  if (!SND.ctx) return; SND.mKind = kind;
+  if (!SND.ctx) return; SND.mKind = kind; trackPlay(kind);
   const on = S ? S.opts.music : 1;
   SND.music.gain.setTargetAtTime(on ? .32 : 0, SND.ctx.currentTime, .8);
   if (SND.mOn) return; SND.mOn = true;
@@ -109,6 +125,7 @@ function musicPlay(kind) {
   const tick = () => {
     const c = SND.ctx; if (!c) return; const M = MUSIC[SND.mKind] || MUSIC.bastion, root = M[0], sc = M[1];
     const t = c.currentTime;
+    if (SND.trk) { const A = (MUSIC[SND.mKind] || [])[2]; if (A && (S ? S.opts.music : 1)) try { ambience(A); } catch (e) { } step++; return; } // piste enregistrée : seulement l'ambiance
     if (step % 4 === 0) { // nappe
       for (const iv of [0, sc[1], sc[2]]) { const f = root * Math.pow(2, (iv + (step % 16 >= 8 ? sc[3] - sc[2] : 0)) / 12); const o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = f / 2; fl.type = "lowpass"; fl.frequency.value = 500; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + 1.5); g.gain.linearRampToValueAtTime(0, t + 6.2); o.connect(fl); fl.connect(g); g.connect(SND.music); g.connect(SND.rev); o.start(t); o.stop(t + 6.5); }
     }
