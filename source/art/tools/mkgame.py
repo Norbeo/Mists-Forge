@@ -1,6 +1,6 @@
 # Prépare les illustrations du jeu : source/art/cut/*.webp → source/assets/*.webp + source/art/paint.json
 import json, numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 R = "/home/claude/mists-forge/source/"
 H_REST = 640  # hauteur de la pose repos dans le jeu
 SETS = {0: "c", 1: "f", 2: "a", 3: "s"}
@@ -59,4 +59,9 @@ oc = oc.crop((0, CLIP - OY, oc.width, oc.height)); oc.save(f"{R}assets/bg_forge_
 meta["bg_forge_front"] = {"w": oc.width, "h": oc.height, "ax": 0, "ay": 0, "x": OX, "y": CLIP}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 print(json.dumps(meta)[:600])
+# écran-titre (page 23, MAHdXhj_I1w) : le puits de la mine vu d'en haut, la forge au fond
+tl = Image.open(f"{R}art/raw/bg_title.png").convert("RGB"); tl.save(f"{R}assets/bg_title.webp", "WEBP", quality=82, method=6)
+tl.resize((tl.width // 8, tl.height // 8), Image.LANCZOS).filter(ImageFilter.GaussianBlur(6)).save(f"{R}assets/bg_title_blur.webp", "WEBP", quality=70)
+meta["bg_title"] = {"w": tl.width, "h": tl.height, "ax": 0, "ay": 0, "forge": [0.61, 0.86]}; meta["bg_title_blur"] = {"w": tl.width // 8, "h": tl.height // 8, "ax": 0, "ay": 0}
+json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

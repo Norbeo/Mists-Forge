@@ -62,7 +62,7 @@ function patternSVG(k, sz = 56) {
 
 // ── écran-titre ──
 SCREENS.title = {
-  scene: () => (x, t, dt) => drawForgeScene(x, t, dt, { actors: false, dark: .85, dim: .25 }),
+  scene: () => (x, t, dt) => paintImg("bg_title") ? drawTitleScene(x, t, dt) : drawForgeScene(x, t, dt, { actors: false, dark: .85, dim: .25 }),
   mid: () => `<div class="title" style="pointer-events:auto"><div class="logo">La Forge<br>des Brumes<small>LA MINE SANS FOND</small></div><p class="lore" style="max-width:380px">Sous la forge, une mine maudite. Descendez, frappez, remontez forger. Plus bas, toujours plus bas.</p><button class="btn main" data-a="play" style="min-width:250px">${ico("hammer")}${loadF() ? "Continuer" : "Jouer"}</button>${PWA.standalone ? "" : `<button class="btn ghost sm" data-a="install">${ico("install")}Installer l'appli</button>`}</div>`,
 };
 ACT.play = () => { S = loadF() || newSave(); UI.achSeen = null; achCheck(); musicPlay("bastion"); if (S.run && S.run.board) go("mine"); else go("forge"); };
@@ -285,3 +285,23 @@ ACT.dailyGo = () => { closeSheet(); startDaily(); saveF(); sfx("door"); go("mine
 ACT.dailyShare = async v => { const [sc, d] = v.split("|"), txt = `La Forge des Brumes — défi du ${fmtDay(dayKey())} : score ${sc}, profondeur ${d}. ${GAME_URL}`;
   try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(txt); toast("Score copié : collez-le où vous voulez."); } catch (e) { toast(txt); } };
+
+// écran-titre peint : le puits de la mine, braises qui montent de la forge du fond, brume qui respire
+const TS = { fx: [] };
+function drawTitleScene(x, t, dt) {
+  const W = x.canvas.width, H = x.canvas.height, im = paintImg("bg_title"), M = PAINT_META.bg_title, bl = paintImg("bg_title_blur");
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  const cover = Math.max(W / M.w, H / M.h), fit = H / M.h, s = W > H ? fit : cover, z = s * (1.04 + Math.sin(t * .05) * .02), iw = M.w * z, ih = M.h * z, ox = (W - iw) / 2, oy = (H - ih) / 2;
+  if (iw < W && bl) { const c = Math.max(W / bl.width, H / bl.height); x.globalAlpha = .55; x.drawImage(bl, (W - bl.width * c) / 2, (H - bl.height * c) / 2, bl.width * c, bl.height * c); x.globalAlpha = 1; }
+  x.drawImage(im, ox, oy, iw, ih);
+  if (iw < W) for (const [a, d] of [[ox, 1], [ox + iw, -1]]) { const g = x.createLinearGradient(a, 0, a + d * iw * .12, 0); g.addColorStop(0, "rgba(4,3,3,.9)"); g.addColorStop(1, "rgba(4,3,3,0)"); x.fillStyle = g; x.fillRect(Math.min(a, a + d * iw * .12), 0, iw * .12, H); }
+  // lueur de la forge au fond du puits
+  const fx = ox + M.forge[0] * iw, fy = oy + M.forge[1] * ih, r = ih * .12 * (1 + Math.sin(t * 2.3) * .08);
+  x.globalCompositeOperation = "lighter"; const g = x.createRadialGradient(fx, fy, 0, fx, fy, r); g.addColorStop(0, "rgba(255,140,50,.28)"); g.addColorStop(1, "rgba(255,90,20,0)"); x.fillStyle = g; x.fillRect(fx - r, fy - r, 2 * r, 2 * r);
+  if (Math.random() < dt * 14) TS.fx.push({ x: fx + (Math.random() - .5) * r * .6, y: fy, vx: (Math.random() - .5) * 18 * z, vy: -(40 + Math.random() * 70) * z, t: 0, life: 2.5 + Math.random() * 2.5, sz: Math.max(1, 2.2 * z) });
+  for (const f of TS.fx) { f.t += dt; f.x += (f.vx + Math.sin(f.t * 3 + f.life) * 10 * z) * dt; f.y += f.vy * dt; x.globalAlpha = Math.max(0, 1 - f.t / f.life) * .9; x.fillStyle = f.t < f.life * .4 ? "#ffc070" : "#ff6a22"; x.fillRect(f.x, f.y, f.sz, f.sz); }
+  TS.fx = TS.fx.filter(f => f.t < f.life); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  // haut assombri pour le titre
+  const v = x.createLinearGradient(0, 0, 0, H * .45); v.addColorStop(0, "rgba(3,2,2,.55)"); v.addColorStop(1, "rgba(3,2,2,0)"); x.fillStyle = v; x.fillRect(0, 0, W, H * .45);
+  x.restore();
+}
