@@ -72,4 +72,8 @@ meta["bg_forge_l"] = {"w": fl.width, "h": fl.height, "ax": 0, "ay": 0, "anvil": 
 ol = Image.open(f"{R}art/cut/anvil_l.png").convert("RGBA"); ol.save(f"{R}assets/bg_forge_l_front.webp", "WEBP", quality=88, method=6)
 meta["bg_forge_l_front"] = {"w": ol.width, "h": ol.height, "ax": 0, "ay": 0, "x": 684, "y": 529}
 json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
+# écran-titre en paysage (page 26, MAHdXuHgbP4)
+tL = Image.open(f"{R}art/raw/bg_title_l.png").convert("RGB"); tL.save(f"{R}assets/bg_title_l.webp", "WEBP", quality=82, method=6)
+meta["bg_title_l"] = {"w": tL.width, "h": tL.height, "ax": 0, "ay": 0, "forge": [0.527, 0.895]}
+json.dump(meta, open(f"{R}art/paint.json", "w"), separators=(",", ":"))
 import runpy; runpy.run_path(f"{R}art/tools/mktiles.py")

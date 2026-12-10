@@ -298,9 +298,9 @@ ACT.dailyShare = async v => { const [sc, d] = v.split("|"), txt = `La Forge des 
 // écran-titre peint : le puits de la mine, braises qui montent de la forge du fond, brume qui respire
 const TS = { fx: [] };
 function drawTitleScene(x, t, dt) {
-  const W = x.canvas.width, H = x.canvas.height, im = paintImg("bg_title"), M = PAINT_META.bg_title, bl = paintImg("bg_title_blur");
+  const W = x.canvas.width, H = x.canvas.height, key = W > H && paintImg("bg_title_l") ? "bg_title_l" : "bg_title", im = paintImg(key), M = PAINT_META[key], bl = paintImg("bg_title_blur");
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
-  const cover = Math.max(W / M.w, H / M.h), fit = H / M.h, s = W > H ? fit : cover, z = s * (1.04 + Math.sin(t * .05) * .02), iw = M.w * z, ih = M.h * z, ox = (W - iw) / 2, oy = (H - ih) / 2;
+  const cover = Math.max(W / M.w, H / M.h), fit = H / M.h, s = W > H && key === "bg_title" ? fit : cover, z = s * (1.04 + Math.sin(t * .05) * .02), iw = M.w * z, ih = M.h * z, ox = (W - iw) / 2, oy = (H - ih) / 2;
   if (iw < W && bl) { const c = Math.max(W / bl.width, H / bl.height); x.globalAlpha = .55; x.drawImage(bl, (W - bl.width * c) / 2, (H - bl.height * c) / 2, bl.width * c, bl.height * c); x.globalAlpha = 1; }
   x.drawImage(im, ox, oy, iw, ih);
   if (iw < W) for (const [a, d] of [[ox, 1], [ox + iw, -1]]) { const g = x.createLinearGradient(a, 0, a + d * iw * .12, 0); g.addColorStop(0, "rgba(4,3,3,.9)"); g.addColorStop(1, "rgba(4,3,3,0)"); x.fillStyle = g; x.fillRect(Math.min(a, a + d * iw * .12), 0, iw * .12, H); }
