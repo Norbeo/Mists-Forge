@@ -342,7 +342,7 @@ function drawUnit(x, u, v, t, dt) {
     x.restore(); topY = yy - 36;
   } else if (paintBase(u) && paintImg(paintBase(u) + "_rest")) {
     // monstre, gardien ou compagnon peint : pose d'attaque pendant le coup, arme levée quand un gardien annonce ses cases
-    const base = paintBase(u), up = u.kind === "boss" && u.intent && u.intent.tiles && PAINT_META[base + "_up"];
+    const base = paintBase(u), up = u.kind === "boss" && ((u.intent && u.intent.tiles) || u.fly) && PAINT_META[base + "_up"]; // en vol : ailes ouvertes
     const nm = base + "_" + (v.pose === "strike" || (u.foe === "gelee" && u.fuse <= 1) ? "atk" : up ? "up" : "rest"), m = PAINT_META[nm], s = m.wh / m.ref;
     const yy = py + bob + 1;
     // gardien sans pose « arme levée » : il se cabre (bascule vers l'arrière) pendant qu'il annonce ses cases
