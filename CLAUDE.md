@@ -1,4 +1,4 @@
-# La Forge des Brumes — notes pour reprendre le projet
+# Crucible — notes pour reprendre le projet
 
 Toujours répondre en **français**. Pas de Unity tant que le jeu n'est pas finalisé. Jeu séparé de « Couronne de Cendres » (dépôt Ash-Crown).
 
@@ -27,11 +27,11 @@ Pixel art sombre **dessiné par le code** (rien de Couronne de Cendres) : petits
 - Canva : un fond de forge peint a été généré (compte de l'utilisateur), mais les crédits de génération étaient épuisés. L'utilisateur dira quand reprendre avec Canva (style peint, forgerons au choix en 4 armures, tuiles iso peintes). L'export PNG Canva se télécharge bien depuis export-download.canva.com.
 
 ## Structure
-- Racine = jeu publié (GitHub Pages) : https://norbeo.github.io/Mists-Forge/
+- Racine = jeu publié (GitHub Pages) : https://norbeo.github.io/Crucible/
 - `source/src/` : 00 util · 01 données · 02 règles (testables sous node) · 10–13 pixel art (moteur, forgeron, monstres, monde iso) · 20–21 son et icônes · 30 interface/forge · 31 mine · 39 démarrage.
 - `source/build.sh` → `index.html` (aperçu) et `dist/` (à copier à la racine pour publier).
 - `source/test/sim.js` : bots (`node test/sim.js 10 25 3`) — erreurs, équilibrage, record moyen.
-- Sauvegarde : localStorage `forge-brumes-v2`.
+- Sauvegarde : localStorage `crucible-v1` (l'ancienne clé est reprise une fois au chargement, `SAVE_KEY_OLD`).
 
 ## Commits
 Auteur `Norbeo`, terminer par : Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

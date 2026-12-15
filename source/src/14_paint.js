@@ -14,7 +14,7 @@ function preloadPaint() { for (const k in PAINT_META) paintImg(k); }
 function paintGate(done) {
   const n = Object.keys(PAINT_META).length, el = document.createElement("div"); el.id = "pgate";
   el.style.cssText = "position:fixed;inset:0;z-index:99;background:#050302;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#d8c8b0;font-family:Alegreya,serif;font-size:17px";
-  el.innerHTML = '<div style="font-size:26px;color:#ffb060;letter-spacing:1px">La Forge des Brumes</div><div style="width:220px;height:6px;background:#1e1612;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#a8401a,#ffb060)"></i></div><div class="t">Les braises s\'allument…</div>';
+  el.innerHTML = '<div style="font-size:26px;color:#ffb060;letter-spacing:1px">Crucible</div><div style="width:220px;height:6px;background:#1e1612;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#a8401a,#ffb060)"></i></div><div class="t">Les braises s\'allument…</div>';
   document.body.appendChild(el); const bar = el.querySelector("i"), t0 = performance.now();
   const tick = () => { bar.style.width = Math.round(100 * PAINT_N.done / Math.max(1, n)) + "%";
     if (PAINT_N.done >= n || performance.now() - t0 > 20000) { done(); el.style.transition = "opacity .4s"; el.style.opacity = 0; setTimeout(() => el.remove(), 450); } else requestAnimationFrame(tick); };

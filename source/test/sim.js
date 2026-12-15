@@ -1,4 +1,4 @@
-// Bots : jouent des carrières complètes de La Forge des Brumes.  node test/sim.js [carrières] [descentes] [graine]
+// Bots : jouent des carrières complètes de Crucible.  node test/sim.js [carrières] [descentes] [graine]
 const fs = require("fs"), path = require("path");
 const code = ["00_util", "01_data", "02_game"].map(f => fs.readFileSync(path.join(__dirname, "../src/" + f + ".js"), "utf8")).join("\n");
 const N = +process.argv[2] || 10, RUNS = +process.argv[3] || 30, SEED = +process.argv[4] || 1;

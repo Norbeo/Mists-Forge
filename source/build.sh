@@ -8,7 +8,7 @@ PWAHEAD='<meta name="theme-color" content="#070504">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Forge des Brumes">
+<meta name="apple-mobile-web-app-title" content="Crucible">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="favicon-64.png?v=2">'

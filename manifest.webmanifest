@@ -1,6 +1,6 @@
 {
-  "name": "La Forge des Brumes",
-  "short_name": "Forge des Brumes",
+  "name": "Crucible",
+  "short_name": "Crucible",
   "description": "Descendez dans la mine maudite, frappez, remontez forger. Un jeu tactique minimaliste et dark fantasy.",
   "lang": "fr", "id": "./", "start_url": "./", "scope": "./",
   "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "portrait",

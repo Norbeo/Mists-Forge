@@ -1,6 +1,7 @@
-/* ═══════════════════════ La Forge des Brumes — données ═══════════════════════
+/* ═══════════════════════ Crucible — données ═══════════════════════
    Un forgeron, un compagnon, une mine maudite sans fond. On descend, on frappe, on remonte forger. */
-const SAVE_KEY_F = "forge-brumes-v2";
+const SAVE_KEY_F = "crucible-v1";
+const SAVE_KEY_OLD = ["forge", "brumes", "v2"].join("-"); // ancienne sauvegarde, reprise une fois
 const APEX_LVL = 99;
 const CLASSES = { forgeron: { n: "Forgeron", pal: { cloth: "#5a3a22", trim: "#ff7a2a", metal: "#9aa2aa" }, wpn: "marteau", rk: [1] } };
 const COLS = 5, ROWS = 7;

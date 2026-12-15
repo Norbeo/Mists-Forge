@@ -4,11 +4,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Forge des Brumes">
+<meta name="apple-mobile-web-app-title" content="Crucible">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="favicon-64.png?v=2">
-<title>La Forge des Brumes</title>
+<title>Crucible</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -183,9 +183,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const deepCopy = o => JSON.parse(JSON.stringify(o));
 const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-/* ═══════════════════════ La Forge des Brumes — données ═══════════════════════
+/* ═══════════════════════ Crucible — données ═══════════════════════
    Un forgeron, un compagnon, une mine maudite sans fond. On descend, on frappe, on remonte forger. */
-const SAVE_KEY_F = "forge-brumes-v2";
+const SAVE_KEY_F = "crucible-v1";
+const SAVE_KEY_OLD = ["forge", "brumes", "v2"].join("-"); // ancienne sauvegarde, reprise une fois
 const APEX_LVL = 99;
 const CLASSES = { forgeron: { n: "Forgeron", pal: { cloth: "#5a3a22", trim: "#ff7a2a", metal: "#9aa2aa" }, wpn: "marteau", rk: [1] } };
 const COLS = 5, ROWS = 7;
@@ -319,7 +320,7 @@ function startRun(daily) {
 }
 const floorSeed = run => run.daily ? (run.daily + run.depth * 7919) >>> 0 : undefined;
 // ── défi du jour : même mine et même équipement pour tout le monde ──
-function dailySeed(d = dayKey()) { return hashStr("forge-des-brumes|" + d); }
+function dailySeed(d = dayKey()) { return hashStr("crucible|" + d); }
 function dailyLoadout(seed) { const r = mkRng(seed ^ 0x5bd1e995); return { wpn: r.pick(WEAPON_IDS), pet: r.pick(PET_IDS), armor: r.int(0, 2), rune: r.chance(.6) ? r.pick(RUNE_IDS) : null }; }
 function startDaily() {
   const seed = dailySeed(), L = dailyLoadout(seed);
@@ -698,7 +699,7 @@ function petUnlocked(k) { return PETS[k].unlock <= S.best; }
 // sauvegarde
 function saveF() { if (!HASWIN || !S) return; try { localStorage.setItem(SAVE_KEY_F, JSON.stringify(Object.assign({}, S, { run: S.run ? Object.assign({}, S.run, { board: serialBoard(S.run.board) }) : null }))); } catch (e) { } }
 function serialBoard(B) { if (!B) return null; const o = Object.assign({}, B); delete o.rng; delete o.ev; return o; }
-function loadF() { if (!HASWIN) return null; try { const s = JSON.parse(localStorage.getItem(SAVE_KEY_F)); if (!s) return null; const b = newSave(); for (const k in b) if (s[k] === undefined) s[k] = b[k]; for (const k in b.up) if (s.up[k] === undefined) s.up[k] = 0; s.look = Object.assign(defaultLook(), s.look || {}); s.daily = Object.assign(b.daily, s.daily || {}); if (s.run && s.run.board) s.run.board.rng = RNG; return s; } catch (e) { return null; } }
+function loadF() { if (!HASWIN) return null; try { if (!localStorage.getItem(SAVE_KEY_F) && localStorage.getItem(SAVE_KEY_OLD)) { localStorage.setItem(SAVE_KEY_F, localStorage.getItem(SAVE_KEY_OLD)); localStorage.removeItem(SAVE_KEY_OLD); } const s = JSON.parse(localStorage.getItem(SAVE_KEY_F)); if (!s) return null; const b = newSave(); for (const k in b) if (s[k] === undefined) s[k] = b[k]; for (const k in b.up) if (s.up[k] === undefined) s.up[k] = 0; s.look = Object.assign(defaultLook(), s.look || {}); s.daily = Object.assign(b.daily, s.daily || {}); if (s.run && s.run.board) s.run.board.rng = RNG; return s; } catch (e) { return null; } }
 
 // ── événements entre les étages ──
 const EVENTS = {
@@ -1294,7 +1295,7 @@ function preloadPaint() { for (const k in PAINT_META) paintImg(k); }
 function paintGate(done) {
   const n = Object.keys(PAINT_META).length, el = document.createElement("div"); el.id = "pgate";
   el.style.cssText = "position:fixed;inset:0;z-index:99;background:#050302;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#d8c8b0;font-family:Alegreya,serif;font-size:17px";
-  el.innerHTML = '<div style="font-size:26px;color:#ffb060;letter-spacing:1px">La Forge des Brumes</div><div style="width:220px;height:6px;background:#1e1612;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#a8401a,#ffb060)"></i></div><div class="t">Les braises s\'allument…</div>';
+  el.innerHTML = '<div style="font-size:26px;color:#ffb060;letter-spacing:1px">Crucible</div><div style="width:220px;height:6px;background:#1e1612;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#a8401a,#ffb060)"></i></div><div class="t">Les braises s\'allument…</div>';
   document.body.appendChild(el); const bar = el.querySelector("i"), t0 = performance.now();
   const tick = () => { bar.style.width = Math.round(100 * PAINT_N.done / Math.max(1, n)) + "%";
     if (PAINT_N.done >= n || performance.now() - t0 > 20000) { done(); el.style.transition = "opacity .4s"; el.style.opacity = 0; setTimeout(() => el.remove(), 450); } else requestAnimationFrame(tick); };
@@ -1631,13 +1632,13 @@ const $ = s => document.querySelector(s);
 const UI = { screen: null };
 const SC = { cv: null, x: null, w: 0, h: 0, dpr: 1, t: 0, last: 0, draw: null, tap: null };
 const ACT = {};
-const GAME_URL = "https://norbeo.github.io/Mists-Forge/";
+const GAME_URL = "https://norbeo.github.io/Crucible/";
 const PWA = { prompt: null,
   standalone: HASWIN && ((window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches)) || navigator.standalone === true),
   framed: HASWIN && (() => { try { return window.top !== window.self; } catch (e) { return true; } })(),
   ios: HASWIN && (/iphone|ipad|ipod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)),
   android: HASWIN && /android/i.test(navigator.userAgent || "") };
-if (HASWIN) { addEventListener("beforeinstallprompt", e => { e.preventDefault(); PWA.prompt = e; }); addEventListener("appinstalled", () => { PWA.prompt = null; toast("La Forge des Brumes est installée !"); }); }
+if (HASWIN) { addEventListener("beforeinstallprompt", e => { e.preventDefault(); PWA.prompt = e; }); addEventListener("appinstalled", () => { PWA.prompt = null; toast("Crucible est installée !"); }); }
 
 function sceneInit() {
   SC.cv = $("#scene"); SC.x = SC.cv.getContext("2d");
@@ -1697,7 +1698,7 @@ function patternSVG(k, sz = 56) {
 // ── écran-titre ──
 SCREENS.title = {
   scene: () => (x, t, dt) => paintImg("bg_title") ? drawTitleScene(x, t, dt) : drawForgeScene(x, t, dt, { actors: false, dark: .85, dim: .25 }),
-  mid: () => `<div class="title" style="pointer-events:auto"><div class="logo">La Forge<br>des Brumes<small>LA MINE SANS FOND</small></div><p class="lore" style="max-width:380px">Sous la forge, une mine maudite. Descendez, frappez, remontez forger. Plus bas, toujours plus bas.</p><button class="btn main" data-a="play" style="min-width:250px">${ico("hammer")}${loadF() ? "Continuer" : "Jouer"}</button>${PWA.standalone ? "" : `<button class="btn ghost sm" data-a="install">${ico("install")}Installer l'appli</button>`}</div>`,
+  mid: () => `<div class="title" style="pointer-events:auto"><div class="logo">Crucible<small>LA MINE SANS FOND</small></div><p class="lore" style="max-width:380px">Sous la forge, une mine maudite. Descendez, frappez, remontez forger. Plus bas, toujours plus bas.</p><button class="btn main" data-a="play" style="min-width:250px">${ico("hammer")}${loadF() ? "Continuer" : "Jouer"}</button>${PWA.standalone ? "" : `<button class="btn ghost sm" data-a="install">${ico("install")}Installer l'appli</button>`}</div>`,
 };
 ACT.play = () => { S = loadF() || newSave(); UI.achSeen = null; achCheck(); musicPlay("bastion"); if (S.run && S.run.board) go("mine"); else go("forge"); };
 ACT.install = async () => {
@@ -1929,7 +1930,7 @@ ACT.dailyOpen = () => {
     <div class="center" style="margin-top:12px"><button class="btn main" data-a="dailyGo" style="min-width:240px">${ico("map")}Relever le défi</button></div>`, { mount: r => { const c = r.querySelector('[data-cv="dpreview"]'); if (c) { const x = c.getContext("2d"); const nm = smithPaint("rest", L.armor), m = PAINT_META[nm]; if (m && paintImg(nm)) { const sc = (c.height - 6) / m.h; drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 3, sc, false); return; } x.imageSmoothingEnabled = false; const look = Object.assign(smithLook(), { armor: L.armor, wpn: WEAPONS[L.wpn].art, wt: 0, mw: 0 }); blit(x, smithPix(look, "idle"), 32, 94, 2); } } });
 };
 ACT.dailyGo = () => { closeSheet(); startDaily(); saveF(); sfx("door"); go("mine"); };
-ACT.dailyShare = async v => { const [sc, d] = v.split("|"), txt = `La Forge des Brumes — défi du ${fmtDay(dayKey())} : score ${sc}, profondeur ${d}. ${GAME_URL}`;
+ACT.dailyShare = async v => { const [sc, d] = v.split("|"), txt = `Crucible — défi du ${fmtDay(dayKey())} : score ${sc}, profondeur ${d}. ${GAME_URL}`;
   try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(txt); toast("Score copié : collez-le où vous voulez."); } catch (e) { toast(txt); } };
 

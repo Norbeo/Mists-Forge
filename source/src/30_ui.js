@@ -3,13 +3,13 @@ const $ = s => document.querySelector(s);
 const UI = { screen: null };
 const SC = { cv: null, x: null, w: 0, h: 0, dpr: 1, t: 0, last: 0, draw: null, tap: null };
 const ACT = {};
-const GAME_URL = "https://norbeo.github.io/Mists-Forge/";
+const GAME_URL = "https://norbeo.github.io/Crucible/";
 const PWA = { prompt: null,
   standalone: HASWIN && ((window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches)) || navigator.standalone === true),
   framed: HASWIN && (() => { try { return window.top !== window.self; } catch (e) { return true; } })(),
   ios: HASWIN && (/iphone|ipad|ipod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)),
   android: HASWIN && /android/i.test(navigator.userAgent || "") };
-if (HASWIN) { addEventListener("beforeinstallprompt", e => { e.preventDefault(); PWA.prompt = e; }); addEventListener("appinstalled", () => { PWA.prompt = null; toast("La Forge des Brumes est installée !"); }); }
+if (HASWIN) { addEventListener("beforeinstallprompt", e => { e.preventDefault(); PWA.prompt = e; }); addEventListener("appinstalled", () => { PWA.prompt = null; toast("Crucible est installée !"); }); }
 
 function sceneInit() {
   SC.cv = $("#scene"); SC.x = SC.cv.getContext("2d");
@@ -69,7 +69,7 @@ function patternSVG(k, sz = 56) {
 // ── écran-titre ──
 SCREENS.title = {
   scene: () => (x, t, dt) => paintImg("bg_title") ? drawTitleScene(x, t, dt) : drawForgeScene(x, t, dt, { actors: false, dark: .85, dim: .25 }),
-  mid: () => `<div class="title" style="pointer-events:auto"><div class="logo">La Forge<br>des Brumes<small>LA MINE SANS FOND</small></div><p class="lore" style="max-width:380px">Sous la forge, une mine maudite. Descendez, frappez, remontez forger. Plus bas, toujours plus bas.</p><button class="btn main" data-a="play" style="min-width:250px">${ico("hammer")}${loadF() ? "Continuer" : "Jouer"}</button>${PWA.standalone ? "" : `<button class="btn ghost sm" data-a="install">${ico("install")}Installer l'appli</button>`}</div>`,
+  mid: () => `<div class="title" style="pointer-events:auto"><div class="logo">Crucible<small>LA MINE SANS FOND</small></div><p class="lore" style="max-width:380px">Sous la forge, une mine maudite. Descendez, frappez, remontez forger. Plus bas, toujours plus bas.</p><button class="btn main" data-a="play" style="min-width:250px">${ico("hammer")}${loadF() ? "Continuer" : "Jouer"}</button>${PWA.standalone ? "" : `<button class="btn ghost sm" data-a="install">${ico("install")}Installer l'appli</button>`}</div>`,
 };
 ACT.play = () => { S = loadF() || newSave(); UI.achSeen = null; achCheck(); musicPlay("bastion"); if (S.run && S.run.board) go("mine"); else go("forge"); };
 ACT.install = async () => {
@@ -301,7 +301,7 @@ ACT.dailyOpen = () => {
     <div class="center" style="margin-top:12px"><button class="btn main" data-a="dailyGo" style="min-width:240px">${ico("map")}Relever le défi</button></div>`, { mount: r => { const c = r.querySelector('[data-cv="dpreview"]'); if (c) { const x = c.getContext("2d"); const nm = smithPaint("rest", L.armor), m = PAINT_META[nm]; if (m && paintImg(nm)) { const sc = (c.height - 6) / m.h; drawPaint(x, nm, c.width / 2 + (m.ax - m.w / 2) * sc, c.height - 3, sc, false); return; } x.imageSmoothingEnabled = false; const look = Object.assign(smithLook(), { armor: L.armor, wpn: WEAPONS[L.wpn].art, wt: 0, mw: 0 }); blit(x, smithPix(look, "idle"), 32, 94, 2); } } });
 };
 ACT.dailyGo = () => { closeSheet(); startDaily(); saveF(); sfx("door"); go("mine"); };
-ACT.dailyShare = async v => { const [sc, d] = v.split("|"), txt = `La Forge des Brumes — défi du ${fmtDay(dayKey())} : score ${sc}, profondeur ${d}. ${GAME_URL}`;
+ACT.dailyShare = async v => { const [sc, d] = v.split("|"), txt = `Crucible — défi du ${fmtDay(dayKey())} : score ${sc}, profondeur ${d}. ${GAME_URL}`;
   try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(txt); toast("Score copié : collez-le où vous voulez."); } catch (e) { toast(txt); } };
 

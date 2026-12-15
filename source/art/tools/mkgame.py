@@ -1,7 +1,7 @@
 # Prépare les illustrations du jeu : source/art/cut/*.webp → source/assets/*.webp + source/art/paint.json
 import json, numpy as np
 from PIL import Image, ImageFilter
-R = "/home/claude/mists-forge/source/"
+R = "/home/claude/crucible/source/"
 H_REST = 640  # hauteur de la pose repos dans le jeu
 SETS = {0: "c", 1: "f", 2: "a", 3: "s"}
 POSES = ["rest", "up", "hit"]

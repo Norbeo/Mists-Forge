@@ -31,7 +31,7 @@ function startRun(daily) {
 }
 const floorSeed = run => run.daily ? (run.daily + run.depth * 7919) >>> 0 : undefined;
 // ── défi du jour : même mine et même équipement pour tout le monde ──
-function dailySeed(d = dayKey()) { return hashStr("forge-des-brumes|" + d); }
+function dailySeed(d = dayKey()) { return hashStr("crucible|" + d); }
 function dailyLoadout(seed) { const r = mkRng(seed ^ 0x5bd1e995); return { wpn: r.pick(WEAPON_IDS), pet: r.pick(PET_IDS), armor: r.int(0, 2), rune: r.chance(.6) ? r.pick(RUNE_IDS) : null }; }
 function startDaily() {
   const seed = dailySeed(), L = dailyLoadout(seed);
@@ -410,7 +410,7 @@ function petUnlocked(k) { return PETS[k].unlock <= S.best; }
 // sauvegarde
 function saveF() { if (!HASWIN || !S) return; try { localStorage.setItem(SAVE_KEY_F, JSON.stringify(Object.assign({}, S, { run: S.run ? Object.assign({}, S.run, { board: serialBoard(S.run.board) }) : null }))); } catch (e) { } }
 function serialBoard(B) { if (!B) return null; const o = Object.assign({}, B); delete o.rng; delete o.ev; return o; }
-function loadF() { if (!HASWIN) return null; try { const s = JSON.parse(localStorage.getItem(SAVE_KEY_F)); if (!s) return null; const b = newSave(); for (const k in b) if (s[k] === undefined) s[k] = b[k]; for (const k in b.up) if (s.up[k] === undefined) s.up[k] = 0; s.look = Object.assign(defaultLook(), s.look || {}); s.daily = Object.assign(b.daily, s.daily || {}); if (s.run && s.run.board) s.run.board.rng = RNG; return s; } catch (e) { return null; } }
+function loadF() { if (!HASWIN) return null; try { if (!localStorage.getItem(SAVE_KEY_F) && localStorage.getItem(SAVE_KEY_OLD)) { localStorage.setItem(SAVE_KEY_F, localStorage.getItem(SAVE_KEY_OLD)); localStorage.removeItem(SAVE_KEY_OLD); } const s = JSON.parse(localStorage.getItem(SAVE_KEY_F)); if (!s) return null; const b = newSave(); for (const k in b) if (s[k] === undefined) s[k] = b[k]; for (const k in b.up) if (s.up[k] === undefined) s.up[k] = 0; s.look = Object.assign(defaultLook(), s.look || {}); s.daily = Object.assign(b.daily, s.daily || {}); if (s.run && s.run.board) s.run.board.rng = RNG; return s; } catch (e) { return null; } }
 
 // ── événements entre les étages ──
 const EVENTS = {
