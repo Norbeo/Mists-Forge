@@ -46,7 +46,7 @@ function playRun() {
       nextFloor();
       if (wasBoss) { const hpk = S.run.hp / runHpMax(); if (hpk < .5 || S.run.depth > 40) return endRun(false); }
       { const evk = eventFor(S.run.depth - 1); if (evk) { const C = eventChoices(evk).filter(c => c.ok); applyEvent(evk, pick(C).k); T.events = (T.events || 0) + 1; } }
-      if ((S.run.depth - 1) % 5 === 3 || wasBoss) { const ch = campChoices(); takeBoon(ch[0]); S.run.hp = Math.min(runHpMax(), S.run.hp + 2); }
+      if ((S.run.depth - 1) % 5 === 3 || wasBoss) { const ch = campChoices(); takeBoon(ch[0]); campHeal(); }
     }
   }
   return endRun(true);

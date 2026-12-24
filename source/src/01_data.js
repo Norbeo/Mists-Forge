@@ -99,6 +99,6 @@ const UPGRADES = {
   pv: { n: "Endurance", d: "+1 PV max.", max: 4, cost: [25, 50, 90, 150] },
   potion: { n: "Fioles", d: "+1 potion au départ.", max: 2, cost: [40, 110] },
   sacoche: { n: "Sacoche renforcée", d: "En cas de mort, vous gardez plus de minerai.", max: 3, cost: [30, 70, 130] },
-  dressage: { n: "Dressage", d: "Le compagnon a +1 PV et frappe plus souvent.", max: 2, cost: [45, 120] },
-  raccourci: { n: "Ascenseur", d: "Commencer la descente au dernier gardien vaincu.", max: 1, cost: [80] },
+  dressage: { n: "Dressage", d: "Le compagnon a +1 PV. Au second niveau, il frappe aussi +1.", max: 2, cost: [45, 120] },
+  raccourci: { n: "Ascenseur", d: "Commencer la descente sous un gardien déjà vaincu, au choix.", max: 1, cost: [80] },
 };

@@ -1,8 +1,9 @@
 #!/bin/sh
 # Assemble le jeu : index.html (aperçu) et dist/ (appli installable)
 cd "$(dirname "$0")"
-OUT=/tmp/claude-0/cc/fb.js
-ARTV=$(cat assets/* sfx/* 2>/dev/null | md5sum | cut -c1-8)
+# (illustrations et sons : ART_V change seulement quand un fichier change)
+OUT=${TMPDIR:-/tmp}/crucible-build.js
+ARTV=$(cat assets/* sfx/* music/* 2>/dev/null | md5sum | cut -c1-8)
 { printf 'if (typeof window !== "undefined") { window.PAINT_META = '; cat art/paint.json; printf '; window.ART_V = "%s"; window.SFX_LIST = %s; }\n' "$ARTV" "$(ls sfx/*.mp3 2>/dev/null | sed 's#sfx/##;s#\.mp3##' | awk 'BEGIN{printf "["}{printf "%s\"%s\"", (NR>1?",":""), $0}END{printf "]"}')"; cat src/0*.js src/1*.js src/2*.js src/3*.js; } > $OUT && node --check $OUT || exit 1
 PWAHEAD='<meta name="theme-color" content="#070504">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,5 +22,5 @@ rm -rf dist && mkdir -p dist
   echo '<script>window.FB_SW = 1;</script><script>'; cat $OUT; echo '</script></body></html>'; } > dist/index.html
 cp pwa/manifest.webmanifest pwa/*.png dist/ 2>/dev/null
 mkdir -p dist/assets dist/sfx dist/music && cp assets/*.webp dist/assets/ && cp sfx/*.mp3 dist/sfx/ && cp music/*.mp3 dist/music/
-sed "s/__VERSION__/$VER/" pwa/sw.template.js > dist/sw.js
+sed "s/__VERSION__/$VER/;s/__ART__/$ARTV/" pwa/sw.template.js > dist/sw.js
 echo "build ok · $(wc -c < index.html) octets · v$VER"
