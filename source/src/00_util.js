@@ -1,7 +1,6 @@
-/* ═══════════════════════ Couronne de Cendres — utilitaires ═══════════════════════ */
+/* ═══════════════════════ Crucible — utilitaires ═══════════════════════ */
 "use strict";
 const HASWIN = typeof window !== "undefined" && typeof document !== "undefined";
-const SAVE_KEY = "couronne-de-cendres-v1";
 
 // générateur pseudo-aléatoire déterministe (mulberry32)
 function mkRng(seed) {

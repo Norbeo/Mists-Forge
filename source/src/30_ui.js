@@ -3,7 +3,8 @@ const $ = s => document.querySelector(s);
 const UI = { screen: null };
 const SC = { cv: null, x: null, w: 0, h: 0, dpr: 1, t: 0, last: 0, draw: null, tap: null };
 const ACT = {};
-const GAME_URL = "https://norbeo.github.io/Crucible/";
+// adresse à partager : celle où le jeu tourne vraiment (le dépôt peut changer de nom)
+const GAME_URL = HASWIN && /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://norbeo.github.io/Mists-Forge/";
 const PWA = { prompt: null,
   standalone: HASWIN && ((window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches)) || navigator.standalone === true),
   framed: HASWIN && (() => { try { return window.top !== window.self; } catch (e) { return true; } })(),
@@ -47,7 +48,14 @@ function closeSheet() { const s = $("#sheet"); s.hidden = true; s.innerHTML = ""
 ACT.close = closeSheet;
 function events() {
   document.addEventListener("click", e => { audioInit(); const a = e.target.closest("[data-a]"); if (a && ACT[a.dataset.a]) { sfx("click"); ACT[a.dataset.a](a.dataset.v, a, e); } });
-  setInterval(() => S && saveF(), 10000); addEventListener("visibilitychange", () => { if (document.hidden && S) saveF(); });
+  setInterval(() => S && saveF(), 10000); addEventListener("visibilitychange", () => { if (document.hidden && S) saveF(); audioSleep(document.hidden); });
+  // clavier (ordinateur) : Espace = fin du tour, P = potion, Échap = fermer ou pause
+  document.addEventListener("keydown", e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const open = !$("#sheet").hidden;
+    if (e.key === "Escape") { if (open) { if ($("#sheet .x")) closeSheet(); } else if (UI.screen === "mine") ACT.mPause(); return; }
+    if (open || UI.screen !== "mine") return;
+    if (e.key === " ") { e.preventDefault(); ACT.mEnd(); } else if (e.key === "p" || e.key === "P") ACT.mPotion();
+  });
 }
 const oreChips = (o, all) => Object.keys(ORES).filter(k => all || o[k]).map(k => `<span class="pill" style="color:${ORES[k].c}">${ico(ORES[k].ic, ORES[k].c)}${o[k] || 0}</span>`).join("");
 const costHTML = c => `<span class="cost">${Object.keys(c).map(k => `<span class="${S.ore[k] >= c[k] ? "" : "no"}" style="color:${S.ore[k] >= c[k] ? ORES[k].c : ""}">${ico(ORES[k].ic, ORES[k].c)}${c[k]}</span>`).join("")}</span>`;
@@ -71,7 +79,15 @@ SCREENS.title = {
   scene: () => (x, t, dt) => paintImg("bg_title") ? drawTitleScene(x, t, dt) : drawForgeScene(x, t, dt, { actors: false, dark: .85, dim: .25 }),
   mid: () => `<div class="title" style="pointer-events:auto"><div class="logo">Crucible<small>LA MINE SANS FOND</small></div><p class="lore" style="max-width:380px">Sous la forge, une mine maudite. Descendez, frappez, remontez forger. Plus bas, toujours plus bas.</p><button class="btn main" data-a="play" style="min-width:250px">${ico("hammer")}${loadF() ? "Continuer" : "Jouer"}</button>${PWA.standalone ? "" : `<button class="btn ghost sm" data-a="install">${ico("install")}Installer l'appli</button>`}</div>`,
 };
-ACT.play = () => { S = loadF() || newSave(); UI.achSeen = null; achCheck(); musicPlay("bastion"); if (S.run && S.run.board) go("mine"); else go("forge"); };
+ACT.play = () => { S = loadF() || newSave(); UI.achSeen = null; achCheck(); musicPlay("bastion"); if (S.run && S.run.board) resumeRun(); else go("forge"); };
+// reprise : le jeu a pu être fermé entre deux étages, ou juste au moment d'une chute
+function resumeRun() {
+  const B = S.run.board; go("mine");
+  if (B.phase === "dead" || hero(B).hp <= 0) return runOver(true);
+  if (B.descend) return floorDone();
+  if (B.phase !== "player") B.phase = "player";
+  if (S.run.stage) { MV.busy = true; showStage(); }
+}
 ACT.install = async () => {
   if (PWA.prompt) { PWA.prompt.prompt(); try { await PWA.prompt.userChoice; } catch (e) { } PWA.prompt = null; return; }
   const how = PWA.framed ? `<p>Ici, le jeu est affiché dans un aperçu : ouvrez-le sur son site pour l'installer.</p><p class="center"><a class="btn main" href="${GAME_URL}" target="_blank" rel="noopener">Ouvrir le jeu</a></p>`
@@ -176,16 +192,20 @@ function drawForgeScenePix(x, t, dt, o = {}) {
 // ── la forge (écran principal) ──
 SCREENS.forge = {
   top: () => `${oreChips(S.ore, true)}<span class="pill" style="color:#ffb060" title="Braises">${ico("ember", "#ff8a3a")}${S.braises}</span><span class="grow"></span><button class="btn ghost icon" data-a="opts">${ico("gear")}</button>`,
-  bot: () => { const n = achReady().length; return `<p class="hint">${S.best ? `record : profondeur <b>${S.best}</b>` : "la mine attend"}</p><div class="row w"><button class="btn main" data-a="descend" style="flex:2">${ico("map")}Descendre${S.up.raccourci && S.bossDepth ? ` · ${S.bossDepth + 1}` : ""}</button><button class="btn daily ${S.daily.day === dayKey() && S.daily.tries ? "" : "new"}" data-a="dailyOpen">${ico("daily", "#c49cff")}Défi</button></div><div class="row w three"><button class="btn" data-a="forgeOpen">${ico("anvil")}Forger</button><button class="btn" data-a="petOpen">${ico("paw")}Compagnon</button><button class="btn" data-a="codex">${ico("book")}Codex${n ? `<i class="badge">${n}</i>` : ""}</button></div>`; },
+  bot: () => { const n = achReady().length; return `<p class="hint">${S.best ? `record : profondeur <b>${S.best}</b>` : "la mine attend"}</p><div class="row w"><button class="btn main" data-a="descend" style="flex:2">${ico("map")}Descendre</button><button class="btn daily ${S.daily.day === dayKey() && S.daily.tries ? "" : "new"}" data-a="dailyOpen">${ico("daily", "#c49cff")}Défi</button></div><div class="row w three"><button class="btn" data-a="forgeOpen">${ico("anvil")}Forger</button><button class="btn" data-a="petOpen">${ico("paw")}Compagnon</button><button class="btn" data-a="codex">${ico("book")}Codex${n ? `<i class="badge">${n}</i>` : ""}</button></div>`; },
   scene: () => (x, t, dt) => drawForgeScene(x, t, dt, { sound: UI.screen === "forge" }),
   mount: () => { SC.tap = null; forgeTuto(); },
 };
 function forgeTuto() { if (!S.tuto.forge) { S.tuto.forge = 1; sheet(`<h2>${ico("anvil")} La forge</h2><p class="lore">Votre grand-père a creusé trop profond. La mine s'est réveillée.</p><p><b>Descendre</b> : chaque étage est une petite grille. À votre tour, vous pouvez <b>vous déplacer</b> d'une case et <b>frapper</b> une fois.</p><p>Les cases <b class="bad">rouges</b> montrent où les monstres vont frapper : ne restez pas dessus.</p><p>Frappez les <b>filons</b> pour récolter du minerai, puis remontez <b>forger</b> de meilleures armes et armures.</p><div class="center"><button class="btn main" data-a="close">À l'enclume</button></div>`); } }
-ACT.descend = () => { startRun(); saveF(); sfx("door"); go("mine"); };
-ACT.opts = () => sheet(`<h2>${ico("gear")} Options</h2><div class="item"><span class="grow">Effets sonores</span><button class="btn sm ${S.opts.sound ? "" : "ghost"}" data-a="optSnd">${S.opts.sound ? "Oui" : "Non"}</button></div><div class="item"><span class="grow">Musique</span><button class="btn sm ${S.opts.music ? "" : "ghost"}" data-a="optMus">${S.opts.music ? "Oui" : "Non"}</button></div><div class="item"><span class="grow">Animations rapides</span><button class="btn sm ${S.opts.fast ? "" : "ghost"}" data-a="optFast">${S.opts.fast ? "Oui" : "Non"}</button></div>${PWA.standalone ? "" : `<button class="btn" style="width:100%" data-a="install">${ico("install")}Installer l'appli</button>`}<p class="small dim center">${S.runs} descentes · ${S.kills} monstres tués · ${S.deaths} morts</p><button class="btn ghost sm" style="width:100%;color:var(--bad)" data-a="wipe">Effacer la partie</button>`);
-ACT.optSnd = () => { S.opts.sound = S.opts.sound ? 0 : 1; saveF(); ACT.opts(); };
-ACT.optMus = () => { S.opts.music = S.opts.music ? 0 : 1; musicMute(!!S.opts.music); saveF(); ACT.opts(); };
-ACT.optFast = () => { S.opts.fast = S.opts.fast ? 0 : 1; saveF(); ACT.opts(); };
+ACT.descend = () => { const L = startDepths(); if (L.length > 1) return sheet(`<h2>${ico("map")} L'ascenseur</h2><p class="center lore">Jusqu'où descendre d'emblée ? Plus bas, les métaux sont plus précieux, mais vous arrivez sans faveur.</p><div class="lifts">${L.slice().reverse().map((d, i) => `<button class="btn ${i ? "" : "main"}" data-a="descendAt" data-v="${d}">${d === 1 ? "Entrée de la mine" : "Profondeur " + d}</button>`).join("")}</div>`); ACT.descendAt(1); };
+ACT.descendAt = v => { closeSheet(); startRun(0, +v); saveF(); sfx("door"); go("mine"); };
+const optRow = (n, on, a) => `<div class="item"><span class="grow">${n}</span><button class="btn sm ${on ? "" : "ghost"}" data-a="${a}" aria-pressed="${!!on}">${on ? "Oui" : "Non"}</button></div>`;
+const optRows = () => optRow("Effets sonores", S.opts.sound, "optSnd") + optRow("Musique", S.opts.music, "optMus") + optRow("Animations rapides", S.opts.fast, "optFast");
+const optBack = () => { const b = $("#sheet .box"), st = b ? b.scrollTop : 0; UI.screen === "mine" ? ACT.mPause() : ACT.opts(); const c = $("#sheet .box"); if (c) { c.style.animation = "none"; c.scrollTop = st; } };
+ACT.opts = () => sheet(`<h2>${ico("gear")} Options</h2>${optRows()}${PWA.standalone ? "" : `<button class="btn" style="width:100%" data-a="install">${ico("install")}Installer l'appli</button>`}<p class="small dim center">${S.runs} descentes · ${S.kills} monstres tués · ${S.deaths} morts</p><button class="btn ghost sm" style="width:100%;color:var(--bad)" data-a="wipe">Effacer la partie</button>`);
+ACT.optSnd = () => { S.opts.sound = S.opts.sound ? 0 : 1; saveF(); optBack(); };
+ACT.optMus = () => { S.opts.music = S.opts.music ? 0 : 1; musicMute(!!S.opts.music); saveF(); optBack(); };
+ACT.optFast = () => { S.opts.fast = S.opts.fast ? 0 : 1; saveF(); optBack(); };
 ACT.wipe = () => sheet(`<h2>Effacer la partie ?</h2><p>Tout sera perdu : minerai, armes, record.</p><div class="row w"><button class="btn ghost" data-a="close">Annuler</button><button class="btn" style="color:var(--bad)" data-a="wipeYes">Effacer</button></div>`);
 ACT.wipeYes = () => { try { localStorage.removeItem(SAVE_KEY_F); } catch (e) { } S = newSave(); closeSheet(); go("title"); };
 // panneau de forge
@@ -194,9 +214,9 @@ function forgeHTML() {
   const T = [["armes", "Armes"], ["armure", "Armure"], ["runes", "Runes"], ["braises", "Braises"]];
   let body = "";
   if (tab === "armes") body = WEAPON_IDS.map(k => { const W = WEAPONS[k], own = S.weapons[k], un = weaponUnlocked(k), nt = nextWeaponTier(k), eq = S.equip.wpn === k;
-    return `<div class="item ${eq ? "on" : ""} ${un ? "" : "lock"}">${PAINT_META["wpn_" + W.art] ? `<canvas data-cv="wpn:${W.art}:${own ? own.tier : 0}" width="36" height="54" class="wpnc"></canvas>` : ""}${patternSVG(k, 46)}<div class="grow"><h3 style="margin:0">${W.n}${own ? ` <span class="small" style="color:${ORES[TIERS[own.tier].ore].c}">${TIERS[own.tier].n}</span>` : ""}</h3><p class="small dim" style="margin:2px 0 4px">${W.d}</p><p class="small" style="margin:0">Dégâts <b>${W.dmg + (own ? own.tier + QUALITY[own.q].b : 0)}</b>${own && own.q === 2 ? ` · <span style="color:${QUALITY[2].c}">Chef-d'œuvre</span>` : ""}</p>${!un ? `<p class="small dim">Atteignez la profondeur ${W.unlock}</p>` : ""}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${un && nt != null ? `${costHTML(WEAPON_COST[nt])}<button class="btn sm ${canPay(WEAPON_COST[nt]) ? "" : "off"}" data-a="forgeW" data-v="${k}">${own ? "Améliorer" : "Forger"}</button>` : ""}${own && !eq ? `<button class="btn ghost sm" data-a="equipW" data-v="${k}">Prendre</button>` : ""}${eq ? '<span class="small" style="color:var(--ember2)">En main</span>' : ""}</div></div>`; }).join("");
+    return `<div class="item wpn ${eq ? "on" : ""} ${un ? "" : "lock"}">${PAINT_META["wpn_" + W.art] ? `<canvas data-cv="wpn:${W.art}:${own ? own.tier : 0}" width="36" height="54" class="wpnc"></canvas>` : ""}${patternSVG(k, 46)}<div class="grow"><h3 style="margin:0">${W.n}${own ? ` <span class="small" style="color:${ORES[TIERS[own.tier].ore].c}">${TIERS[own.tier].n}</span>` : ""}</h3><p class="small" style="margin:0">Dégâts <b>${W.dmg + (own ? own.tier + QUALITY[own.q].b : 0)}</b>${own && own.q === 2 ? ` · <span style="color:${QUALITY[2].c}">Chef-d'œuvre</span>` : ""}</p>${!un ? `<p class="small dim">Atteignez la profondeur ${W.unlock}</p>` : ""}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${un && nt != null ? `${costHTML(WEAPON_COST[nt])}<button class="btn sm ${canPay(WEAPON_COST[nt]) ? "" : "off"}" data-a="forgeW" data-v="${k}">${own ? "Améliorer" : "Forger"}</button>` : ""}${own && !eq ? `<button class="btn ghost sm" data-a="equipW" data-v="${k}">Prendre</button>` : ""}${eq ? '<span class="small" style="color:var(--ember2)">En main</span>' : ""}</div><p class="small dim wd">${W.d}</p></div>`; }).join("");
   if (tab === "armure") body = ARMOR.map((A, i) => { const cur = S.equip.armor, next = i === cur + 1; return `<div class="item ${i === cur ? "on" : ""} ${i > cur + 1 ? "lock" : ""}">${canvasMark("arm:" + i, 64, 80)}<div class="grow"><h3 style="margin:0">${A.n}</h3><p class="small dim">+${A.hp} PV${i === cur && i && S.equip.armorQ === 2 ? " (+1 chef-d'œuvre)" : ""}</p></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${i === cur ? '<span class="small" style="color:var(--ember2)">Portée</span>' : next ? `${costHTML(A.cost)}<button class="btn sm ${canPay(A.cost) ? "" : "off"}" data-a="forgeA">Forger</button>` : i < cur ? '<span class="small dim">Dépassée</span>' : ""}</div></div>`; }).join("");
-  if (tab === "runes") body = `<p class="small dim">Une rune se grave sur votre arme. Chaque gardien vaincu pour la première fois en offre une.</p>` + RUNE_IDS.map(k => { const R = RUNES[k], own = S.runes.includes(k), eq = S.equip.rune === k; return `<div class="item ${eq ? "on" : ""} ${own ? "" : "lock"}">${ico(R.ic, own ? "#c49cff" : "#5a4a40", 34)}<div class="grow"><h3 style="margin:0">${own ? R.n : "Rune inconnue"}</h3><p class="small dim">${own ? R.d : "Vainquez un gardien."}</p></div>${own ? `<button class="btn sm ${eq ? "" : "ghost"}" data-a="equipR" data-v="${k}">${eq ? "Gravée" : "Graver"}</button>` : ""}</div>`; }).join("");
+  if (tab === "runes") body = `<p class="small dim">Une rune se grave sur votre arme. Chaque gardien vaincu en offre une nouvelle, jusqu'à les avoir toutes.</p>` + RUNE_IDS.map(k => { const R = RUNES[k], own = S.runes.includes(k), eq = S.equip.rune === k; return `<div class="item ${eq ? "on" : ""} ${own ? "" : "lock"}">${ico(R.ic, own ? "#c49cff" : "#5a4a40", 34)}<div class="grow"><h3 style="margin:0">${own ? R.n : "Rune inconnue"}</h3><p class="small dim">${own ? R.d : "Vainquez un gardien."}</p></div>${own ? `<button class="btn sm ${eq ? "" : "ghost"}" data-a="equipR" data-v="${k}">${eq ? "Gravée" : "Graver"}</button>` : ""}</div>`; }).join("");
   if (tab === "braises") body = `<p class="small dim">Les braises se gagnent en descendant (plus c'est profond, plus il y en a). Elles renforcent la forge pour toujours.</p>` + Object.entries(UPGRADES).map(([k, U]) => { const c = upCost(k), l = S.up[k]; return `<div class="item"><div class="grow"><h3 style="margin:0">${U.n} <span class="small dim">${l}/${U.max}</span></h3><p class="small dim">${U.d}</p></div>${c == null ? '<span class="small good">Maximum</span>' : `<button class="btn sm ${S.braises >= c ? "" : "off"}" data-a="buyUp" data-v="${k}">${ico("ember", "#ff8a3a")}${c}</button>`}</div>`; }).join("");
   return `<div class="tabs">${T.map(([k, n]) => `<button class="btn ${tab === k ? "on" : "ghost"}" data-a="ftab" data-v="${k}">${n}</button>`).join("")}</div><div class="row" style="flex-wrap:wrap;margin-bottom:10px">${oreChips(S.ore, true)}<span class="pill" style="color:#ffb060">${ico("ember", "#ff8a3a")}${S.braises}</span></div>${body}`;
 }
@@ -230,10 +250,11 @@ ACT.forgeW = k => minigame(WEAPONS[k].n, q => { if (forgeWeapon(k, q)) { saveF()
 ACT.forgeA = () => minigame(ARMOR[S.equip.armor + 1].n, q => { if (forgeArmor(q)) { saveF(); achCheck(); toast(`${ARMOR[S.equip.armor].n} forgée, ${QUALITY[q].n.toLowerCase()} !`); } ACT.forgeOpen(); });
 // mini-jeu : trois coups de marteau au bon moment
 function minigame(name, done) {
-  let hits = [], pos = 0, dir = 1, speed = .9, raf = 0, over = false;
+  let hits = [], pos = 0, dir = 1, speed = .9, raf = 0, over = false, last = 0;
   sheet(`<h2 class="center">${ico("anvil")} ${name}</h2><p class="center small dim">Frappez quand le métal est au plus chaud : touchez au centre doré, trois fois.</p><div class="minigame" id="mg"><div class="zone ok"></div><div class="zone"></div><div class="cur" id="mgc"></div></div><div class="strikes" id="mgs"><span>⬥</span><span>⬥</span><span>⬥</span></div><div class="center" style="margin-top:12px"><button class="btn main" id="mgb" style="min-width:220px">${ico("hammer")}Frapper</button></div>`, { close: false });
   const cur = $("#mgc"), st = $("#mgs");
-  const tick = () => { if (over) return; pos += dir * speed * .016 * (1 + hits.length * .35); if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; } cur.style.left = (pos * 100) + "%"; raf = requestAnimationFrame(tick); };
+  // vitesse calée sur le temps réel : identique sur un écran 60 ou 120 Hz
+  const tick = now => { if (over) return; const dt = last && now ? Math.min(.05, (now - last) / 1000) : 0; last = now || 0; pos += dir * speed * dt * (1 + hits.length * .35); if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; } cur.style.left = (pos * 100) + "%"; raf = requestAnimationFrame(tick); };
   tick();
   const strike = () => { if (over) return; const d = Math.abs(pos - .5); const r = d < .08 ? "p" : d < .2 ? "g" : "m"; hits.push(r); st.children[hits.length - 1].className = r; sfx(r === "m" ? "miss" : "forge"); if (r === "p") toast("Parfait !");
     if (hits.length >= 3) { over = true; cancelAnimationFrame(raf); const p = hits.filter(h => h === "p").length, m = hits.filter(h => h === "m").length; const q = p >= 3 || (p === 2 && m === 0) ? 2 : m >= 3 ? 0 : 1; setTimeout(() => { closeSheet(); sfx(q === 2 ? "level" : "coin"); done(q); }, 500); } };

@@ -22,8 +22,10 @@ function defaultLook() { return { name: "Bran", body: 0, skin: 1, hair: 1, hairC
 function smithLook(armor) { const L = S.look || defaultLook(), w = S.weapons[S.equip.wpn], a = armor != null ? armor : S.equip.armor; return { body: L.body, skin: L.skin, hair: L.hair, hairCol: L.hairCol, beard: L.beard, scar: L.scar, cloth: L.cloth, cape: L.cape, finish: L.finish, helm: L.helm, armor: a, mw: a && a === S.equip.armor && S.equip.armorQ === 2 ? 1 : 0, wpn: WEAPONS[S.equip.wpn].art, wt: w ? w.tier : 0 }; }
 
 // ── descente ──
-function startRun(daily) {
-  const start = !daily && S.up.raccourci && S.bossDepth ? S.bossDepth + 1 : 1;
+// départs possibles : l'entrée, puis (avec l'ascenseur) sous chaque gardien déjà vaincu
+function startDepths() { const L = [1]; if (S.up.raccourci) for (let d = 5; d <= S.bossDepth; d += 5) L.push(d + 1); return L; }
+function startRun(daily, from) {
+  const L = startDepths(), start = daily ? 1 : L.includes(from) ? from : L[L.length - 1];
   S.run = { depth: start, start, hp: heroHpMax(), potions: 1 + S.up.potion, boons: [], loot: { fer: 0, argent: 0, ame: 0 }, embers: 0, kills: 0, board: null, petHp: 3 + S.up.dressage, stats: { floors: 0 }, daily: daily || 0 };
   S.runs++;
   S.run.board = genFloor(S.run.depth, floorSeed(S.run));
@@ -64,7 +66,7 @@ function genFloor(depth, seed) {
     let total = 0; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (open(x, y)) total++;
     if (seen.size < total) continue;
     const B = { tiles: T, units: [], turn: 0, phase: "player", mv: 0, atk: 0, cleared: false, stairs: null, uid: 1, depth, boss, ev: [], rng };
-    addUnit(B, { kind: "hero", side: "h", x: 2, y: ROWS - 1, hp: S.run ? S.run.hp : heroHpMax() });
+    addUnit(B, { kind: "hero", side: "h", x: 2, y: ROWS - 1, hp: S.run ? S.run.hp : heroHpMax(), hpMax: runHpMax() });
     if (S.pet && S.run && S.run.petHp > 0) addUnit(B, { kind: "pet", side: "p", pet: S.pet, x: 1, y: ROWS - 1, hp: S.run.petHp, hpMax: 3 + S.up.dressage, n: 0 });
     // ennemis
     const spots = []; for (let y = 0; y < (boss ? 3 : 4); y++) for (let x = 0; x < COLS; x++) if (T[y][x].t === "floor") spots.push([x, y]);
@@ -103,7 +105,8 @@ function reachable(B, u, steps, fly) {
 // cases touchées par l'arme si on vise (tx, ty)
 function weaponTargets(B, h) {
   const W = WEAPONS[S.equip.wpn], res = [];
-  if (W.all) { if (DIRS8.some(([dx, dy]) => { const u = unitAtXY(B, h.x + dx, h.y + dy); return u && u.side === "e"; })) for (const [dx, dy] of DIRS8) res.push({ x: h.x + dx, y: h.y + dy, tiles: DIRS8.map(([a, b]) => [h.x + a, h.y + b]).filter(([a, b]) => inB(a, b)) }); return res; }
+  if (W.all) { for (const [dx, dy] of DIRS8) { const t = tileAt(B, h.x + dx, h.y + dy); if (t && t.t === "ore") res.push({ x: h.x + dx, y: h.y + dy, mine: 1, tiles: [[h.x + dx, h.y + dy]] }); }
+    if (DIRS8.some(([dx, dy]) => { const u = unitAtXY(B, h.x + dx, h.y + dy); return u && u.side === "e"; })) for (const [dx, dy] of DIRS8) if (!solid(tileAt(B, h.x + dx, h.y + dy))) res.push({ x: h.x + dx, y: h.y + dy, tiles: DIRS8.map(([a, b]) => [h.x + a, h.y + b]).filter(([a, b]) => inB(a, b)) }); return res; }
   for (const [dx, dy] of DIRS8) {
     for (let r = 1; r <= W.reach; r++) {
       const x = h.x + dx * r, y = h.y + dy * r; if (!inB(x, y)) break;
@@ -129,9 +132,12 @@ function heroMove(B, x, y) {
   const ev = [{ k: "move", id: h.id, from: [h.x, h.y], to: [x, y] }]; h.x = x; h.y = y; B.mv -= d;
   const t = tileAt(B, x, y);
   if (t.t === "spikes" && t.on) hurt(B, h, 1, ev, "Piques");
+  if (heroFell(B, ev)) return ev;
   if (t.t === "stairs") { ev.push({ k: "descend" }); B.descend = true; }
   return ev;
 }
+// le héros peut tomber pendant son propre tour (piques, explosion d'une spore) : la descente s'arrête là
+function heroFell(B, ev) { if (hero(B).hp > 0) return false; B.phase = "dead"; ev.push({ k: "dead" }); return true; }
 function heroAttack(B, x, y) {
   const h = hero(B); if (B.phase !== "player" || B.atk <= 0) return null;
   const tg = weaponTargets(B, h).find(t => t.x === x && t.y === y); if (!tg) return null;
@@ -140,16 +146,20 @@ function heroAttack(B, x, y) {
   if (tg.mine) { mine(B, x, y, ev); return ev; }
   const W = WEAPONS[S.equip.wpn], run = S.run, dmg = heroDmg(run);
   const hits = (S.equip.rune === "echo" && !B.echoUsed) ? 2 : 1; B.echoUsed = true;
-  for (let i = 0; i < hits; i++) for (const [tx, ty] of tg.tiles) {
-    const u = unitAtXY(B, tx, ty); if (!u || u.side !== "e" || u.hp <= 0) continue;
+  // cibles relevées avant le coup : le second coup de l'écho suit un ennemi repoussé
+  const aimed = tg.tiles.map(([tx, ty]) => unitAtXY(B, tx, ty)).filter(u => u && u.side === "e");
+  for (let i = 0; i < hits; i++) for (const u of aimed) {
+    if (u.hp <= 0) continue;
     if (u.st.phased) { ev.push({ k: "phase", id: u.id }); continue; }
-    const killed = hurt(B, u, dmg + (u.st.mark ? 1 : 0), ev);
+    let killed = hurt(B, u, dmg + (u.st.mark ? 1 : 0), ev);
     if (!killed) {
-      if (W.stun) { u.st.stun = 1; u.intent = null; ev.push({ k: "stun", id: u.id }); }
+      if (W.stun && i === hits - 1) { if (u.st.brace) ev.push({ k: "brace", id: u.id }); else { u.st.stun = 1; u.intent = null; if (u.kind === "boss") u.st.brace = 2; ev.push({ k: "stun", id: u.id }); } }
       if (S.equip.rune === "braise" || run.boons.includes("braise")) u.st.burn = 1;
-      if (W.push && i === 0) push(B, u, tg.dir, ev);
-    } else { if (W.vamp) healU(B, h, 1, ev); if (run.boons.includes("vampire") && chance(.35)) healU(B, h, 1, ev); if (run.boons.includes("furie") && !B.furyUsed) { B.furyUsed = true; B.atk++; ev.push({ k: "msg", text: "Furie !" }); } }
+      if (W.push && i === hits - 1) { push(B, u, tg.dir, ev); killed = u.hp <= 0; }
+    }
+    if (killed) { if (W.vamp) healU(B, h, 1, ev); if (run.boons.includes("vampire") && chance(.35)) healU(B, h, 1, ev); if (run.boons.includes("furie") && !B.furyUsed) { B.furyUsed = true; B.atk++; ev.push({ k: "msg", text: "Furie !" }); } }
   }
+  if (heroFell(B, ev)) return ev;
   checkClear(B, ev);
   return ev;
 }
@@ -158,11 +168,17 @@ function mine(B, x, y, ev) {
   S.run.loot[t.ore] += n; ev.push({ k: "mine", x, y, ore: t.ore, n });
   B.tiles[y][x] = { t: "floor", rubble: 1 };
 }
+const around = (x, y) => [[x, y], ...DIRS8.map(([a, b]) => [x + a, y + b])].filter(([a, b]) => inB(a, b));
 function push(B, u, dir, ev) {
   const nx = u.x + dir[0], ny = u.y + dir[1]; const bonus = 1 + S.run.boons.filter(b => b === "choc").length;
   const t = tileAt(B, nx, ny), other = inB(nx, ny) ? unitAtXY(B, nx, ny) : null;
-  if (!t || solid(t) || other) { ev.push({ k: "bump", id: u.id, dir }); hurt(B, u, bonus, ev, "Choc"); if (other) hurt(B, other, 1, ev, "Choc"); return; }
-  ev.push({ k: "push", id: u.id, from: [u.x, u.y], to: [nx, ny] }); u.x = nx; u.y = ny; u.intent = null;
+  if (!t || solid(t) || other) { ev.push({ k: "bump", id: u.id, dir }); hurt(B, u, bonus, ev, "Choc"); if (other && other.side === "e") hurt(B, other, 1, ev, "Choc"); return; }
+  // un gardien qu'on vient de déséquilibrer tient bon au tour suivant : on ne peut pas l'enchaîner sans fin
+  if (u.st.brace) { ev.push({ k: "brace", id: u.id }); return; }
+  if (u.kind === "boss") u.st.brace = 2;
+  ev.push({ k: "push", id: u.id, from: [u.x, u.y], to: [nx, ny] }); u.x = nx; u.y = ny;
+  // une spore repoussée garde sa mèche : l'explosion se déplace avec elle
+  if (u.foe === "gelee") { if (u.intent && u.intent.type === "bomb") u.intent.tiles = around(u.x, u.y); } else u.intent = null;
   if (t.t === "spikes" && t.on) hurt(B, u, 1, ev, "Piques");
   if (t.t === "lava" && !isFlying(u)) hurt(B, u, 3, ev, "Lave");
   if (t.t === "pit" && !isFlying(u)) { ev.push({ k: "fall", id: u.id }); hurt(B, u, u.kind === "boss" ? 3 : 99, ev, "Chute"); }
@@ -198,14 +214,15 @@ function bossPhase(B, e, ev) {
   if (e.boss === "ver") { ev.push({ k: "phase2", id: e.id, text: "Le ver brise le sol !" }); for (const [x, y] of free().slice(0, 3)) { B.tiles[y][x] = { t: "pit" }; ev.push({ k: "pit", x, y }); } }
   if (e.boss === "contremaitre") { ev.push({ k: "phase2", id: e.id, text: "Le Contremaître rallie les morts !" }); sum("squelette", 2); }
   if (e.boss === "reine") { ev.push({ k: "phase2", id: e.id, text: "La Reine entre en furie !" }); sum("araignee", 1); }
-  e.intent = null; planBoss(B, e);
+  // pendant le tour des ennemis, il perd son coup : jamais une attaque que le joueur n'a pas vue annoncée
+  e.intent = null; if (B.phase === "player") planBoss(B, e);
 }
 function explode(B, u, ev) {
   ev.push({ k: "boom", x: u.x, y: u.y });
   for (const [dx, dy] of [[0, 0], ...DIRS8]) { const v = unitAtXY(B, u.x + dx, u.y + dy); if (v && v !== u && v.hp > 0) hurt(B, v, u.dmg, ev, "Explosion"); }
 }
-function healU(B, u, v, ev) { const mx = u.kind === "hero" ? heroHpMax() + S.run.boons.filter(b => b === "coeur").length * 2 : u.hpMax; const r = Math.min(v, mx - u.hp); if (r > 0) { u.hp += r; ev.push({ k: "heal", id: u.id, v: r }); } }
-function usePotion(B) { const h = hero(B); if (S.run.potions <= 0 || B.phase !== "player") return null; S.run.potions--; const ev = [{ k: "potion", id: h.id }]; healU(B, h, 3, ev); h.st.web = 0; return ev; }
+function healU(B, u, v, ev) { if (u.hp <= 0) return; const mx = u.kind === "hero" ? runHpMax() : u.hpMax; const r = Math.min(v, mx - u.hp); if (r > 0) { u.hp += r; ev.push({ k: "heal", id: u.id, v: r }); } }
+function usePotion(B) { const h = hero(B); if (S.run.potions <= 0 || B.phase !== "player" || (h.hp >= runHpMax() && !h.st.web)) return null; S.run.potions--; const ev = [{ k: "potion", id: h.id }]; healU(B, h, 3, ev); h.st.web = 0; return ev; }
 function checkClear(B, ev) {
   if (B.cleared || foes(B).length) return;
   B.cleared = true; B.mv = 99; B.atk = 0; B.rocks = null;
@@ -238,7 +255,7 @@ function endPlayerTurn(B) {
     if (B.rocks) { for (const [x, y] of B.rocks) { ev.push({ k: "rock", x, y }); const u = unitAtXY(B, x, y); if (u) hurt(B, u, 1, ev, "Éboulement"); } B.rocks = null; }
     if (B.turn >= 10 && !B.cleared) { B.rocks = []; const h2 = hero(B); B.rocks.push([h2.x, h2.y]); for (let i = 0; i < 2 + Math.floor((B.turn - 10) / 3); i++) { const x = B.rng.int(0, COLS - 1), y = B.rng.int(0, ROWS - 1); if (!solid(tileAt(B, x, y))) B.rocks.push([x, y]); } ev.push({ k: "rumble" }); }
     // les ennemis avancent et annoncent leur prochain coup
-    for (const e of foes(B)) { e.n++; if (e.st.mark) e.st.mark--; if (hero(B).hp > 0) moveFoe(B, e, ev); }
+    for (const e of foes(B)) { e.n++; if (e.st.mark) e.st.mark--; if (e.st.brace) e.st.brace--; if (hero(B).hp > 0) moveFoe(B, e, ev); }
     planAll(B);
     checkClear(B, ev);
   }
@@ -278,26 +295,34 @@ function moveFoe(B, e, ev) {
     if (ai === "bomb") return d;
     return d === 1 ? 0 : d * 2;
   };
-  const R = reachable(B, e, mv, fly); let best = [e.x, e.y], bs = want(e.x, e.y) + (dangerAt(B, e.x, e.y) ? 3 : 0);
+  const R = reachable(B, e, mv, fly); let best = [e.x, e.y], bs = want(e.x, e.y);
   for (const [k2] of R) { const [x, y] = k2.split(",").map(Number); const t = tileAt(B, x, y); if (t.t === "stairs") continue; const sc = want(x, y) + (t.t === "spikes" && !fly ? 2 : 0) + B.rng() * .3; if (sc < bs) { bs = sc; best = [x, y]; } }
   if (best[0] !== e.x || best[1] !== e.y) { ev.push({ k: "move", id: e.id, from: [e.x, e.y], to: best }); e.x = best[0]; e.y = best[1]; }
   // les bêtes de mêlée frappent aussitôt arrivées au contact (leur zone de menace est affichée)
   if (ai === "melee" && !e.st.phased && cheb(e, h) === 1 && e.intent && e.intent.type === "threat") { ev.push({ k: "eatk", id: e.id, tiles: [[h.x, h.y]], kind: "melee" }); hurt(B, h, e.dmg, ev); }
-  else if (ai === "melee" && cheb(e, h) > 1) { const p = B.units.find(u => u.kind === "pet" && u.hp > 0); if (p && cheb(e, p) === 1 && B.rng() < .5) { ev.push({ k: "eatk", id: e.id, tiles: [[p.x, p.y]], kind: "melee" }); hurt(B, p, e.dmg, ev); } }
+  else if (ai === "melee" && !e.st.phased && cheb(e, h) > 1) { const p = B.units.find(u => u.kind === "pet" && u.hp > 0); if (p && cheb(e, p) === 1 && B.rng() < .5) { ev.push({ k: "eatk", id: e.id, tiles: [[p.x, p.y]], kind: "melee" }); hurt(B, p, e.dmg, ev); } }
 }
 // zone de menace des monstres de mêlée : là où ils peuvent frapper au prochain tour
 function threatMap(B) {
   const m = new Map();
   for (const e of foes(B)) {
     if (e.under || e.st.stun || !e.intent || e.intent.type !== "threat") continue;
-    const M = MONSTERS[e.foe]; if (M.slow && e.n % 2 === 0) continue;
+    const M = MONSTERS[e.foe]; if (M.phase && e.n % 2 === 0) continue; // il sera intangible au prochain tour : inoffensif
     const spots = [[e.x, e.y], ...[...reachable(B, e, M.move, !!M.fly).keys()].map(k => k.split(",").map(Number))];
     const seen = new Set();
     for (const [x, y] of spots) for (const [dx, dy] of DIRS8) { const k2 = key(x + dx, y + dy); if (!inB(x + dx, y + dy) || seen.has(k2)) continue; seen.add(k2); m.set(k2, (m.get(k2) || 0) + e.dmg); }
   }
   return m;
 }
-function dangerAt(B, x, y) { return false; }
+// dégâts possibles si le héros termine son tour sur chaque case (coups annoncés, menaces, éboulis, piques)
+function dangerMap(B) {
+  const m = threatMap(B), add = (x, y, d) => m.set(key(x, y), (m.get(key(x, y)) || 0) + d);
+  if (B.cleared) return new Map();
+  for (const e of foes(B)) if (e.intent && e.intent.tiles && e.intent.dmg && !e.st.stun) { const seen = new Set(); for (const [x, y] of e.intent.tiles) if (!seen.has(key(x, y))) { seen.add(key(x, y)); add(x, y, e.intent.dmg); } }
+  if (B.rocks) { const seen = new Set(); for (const [x, y] of B.rocks) if (!seen.has(key(x, y))) { seen.add(key(x, y)); add(x, y, 1); } }
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (B.tiles[y][x].t === "spikes") add(x, y, 1);
+  return m;
+}
 function clearLine(B, x0, y0, x1, y1) { const dx = sgn(x1 - x0), dy = sgn(y1 - y0); let x = x0 + dx, y = y0 + dy; while (x !== x1 || y !== y1) { const t = tileAt(B, x, y); if (solid(t) || unitAtXY(B, x, y)) return false; x += dx; y += dy; } return true; }
 function lineTiles(B, x0, y0, dx, dy, n) { const out = []; let x = x0 + dx, y = y0 + dy; for (let i = 0; i < n && inB(x, y); i++) { if (solid(tileAt(B, x, y))) break; out.push([x, y]); x += dx; y += dy; } return out; }
 function planAll(B) { for (const e of foes(B)) plan(B, e); }
@@ -315,7 +340,7 @@ function plan(B, e) {
       break;
     }
     case "summon": if (e.n % 3 === 2) e.intent = { type: "summon", what: "rat", tiles: null }; else { const al = e.x === h.x || e.y === h.y; if (al && d <= 3) e.intent = { type: "shot", tiles: lineTiles(B, e.x, e.y, dx, dy, 3), dmg: e.dmg }; } break;
-    case "bomb": e.fuse = Math.max(0, (e.fuse || 3) - (e.n > 0 ? 1 : 0)); e.intent = e.fuse <= 0 ? { type: "bomb", tiles: [[e.x, e.y], ...DIRS8.map(([a, b]) => [e.x + a, e.y + b]).filter(([a, b]) => inB(a, b))], dmg: e.dmg } : { type: "fuse", tiles: null, fuse: e.fuse }; break;
+    case "bomb": e.fuse = Math.max(0, (e.fuse == null ? 3 : e.fuse) - (e.n > 0 ? 1 : 0)); e.intent = e.fuse <= 0 ? { type: "bomb", tiles: [[e.x, e.y], ...DIRS8.map(([a, b]) => [e.x + a, e.y + b]).filter(([a, b]) => inB(a, b))], dmg: e.dmg } : { type: "fuse", tiles: null, fuse: e.fuse }; break;
     case "slam": if (e.n % 2 === 1 || e.n === 0) { if (d <= 2) { const ddx = Math.abs(h.x - e.x) >= Math.abs(h.y - e.y) ? dx : 0, ddy = ddx ? 0 : dy; e.intent = { type: "slam", tiles: lineTiles(B, e.x, e.y, ddx || dx, ddy, 3), dmg: e.dmg }; } } break;
   }
   if (e.intent && e.intent.tiles && !e.intent.tiles.length) e.intent = null;
@@ -344,9 +369,9 @@ function planBoss(B, e) {
 function petTurn(B, ev) {
   const p = B.units.find(u => u.kind === "pet" && u.hp > 0); if (!p) return;
   const P = PETS[p.pet], h = hero(B); p.n++;
-  const bonus = S.run.boons.filter(b => b === "meute").length;
-  if (P.heal && p.n % P.heal === 0 && h.hp < heroHpMax()) { healU(B, h, 1, ev); ev.push({ k: "petcast", id: p.id }); }
-  const targets = foes(B).filter(e => !e.under);
+  const bonus = S.run.boons.filter(b => b === "meute").length + (S.up.dressage >= 2 ? 1 : 0);
+  if (P.heal && p.n % P.heal === 0 && h.hp < runHpMax()) { healU(B, h, 1, ev); ev.push({ k: "petcast", id: p.id }); }
+  const targets = foes(B).filter(e => !e.under && !e.st.phased);
   if (!targets.length) return;
   const near = targets.slice().sort((a, b) => cheb(a, p) - cheb(b, p))[0];
   const reachAtk = P.range || (P.breath ? 4 : 1);
@@ -368,14 +393,18 @@ function nextFloor() {
   run.embers += run.depth + (B.boss ? 15 : 0); run.stats.floors++;
   if (!run.daily) { S.best = Math.max(S.best, run.depth); if (B.boss) S.bossDepth = Math.max(S.bossDepth, run.depth); }
   run.depth++;
-  if (S.equip.rune === "vie") run.hp = Math.min(heroHpMax() + run.boons.filter(b => b === "coeur").length * 2, run.hp + 1);
+  if (S.equip.rune === "vie") run.hp = Math.min(runHpMax(), run.hp + 1);
   if (run.petHp <= 0 && run.depth % 5 === 1) run.petHp = 3 + S.up.dressage;
   run.board = genFloor(run.depth, floorSeed(run));
 }
 function campChoices(rng = RNG) { const pool = BOON_IDS.slice(); rng.shuffle(pool); return pool.slice(0, 3); }
-function takeBoon(k) { const run = S.run; run.boons.push(k); if (k === "coeur") run.hp = heroHpMax() + run.boons.filter(b => b === "coeur").length * 2; if (k === "potion") run.potions++; }
+// l'étage suivant est déjà prêt quand on choisit : la faveur s'applique aussitôt au plateau
+function takeBoon(k) { const run = S.run, B = run.board; run.boons.push(k); if (k === "coeur") { const h = B && hero(B); if (h) h.hpMax = runHpMax(); setRunHp(runHpMax()); } if (k === "potion") run.potions++; if (k === "leger" && B && B.phase === "player" && !B.cleared) B.mv++; if (k === "pierre" && B) B.blocks++; }
+function campHeal() { setRunHp(S.run.hp + 2); }
 function runHpMax() { return heroHpMax() + (S.run ? S.run.boons.filter(b => b === "coeur").length * 2 : 0); }
 function bossReward() { const un = RUNE_IDS.filter(r => !S.runes.includes(r)); if (un.length) { const r = pick(un); S.runes.push(r); return r; } return null; }
+// part du minerai gardée quand on tombe
+function keepShare() { return .4 + S.up.sacoche * .15; }
 // fin de descente : on garde tout en remontant, une partie seulement si on meurt
 function endRun(dead) {
   const run = S.run; if (!run) return null;
@@ -388,7 +417,7 @@ function endRun(dead) {
     S.run = null;
     return { dead, daily: 1, depth: run.depth, score, best: S.daily.best, rec, embers: br, kills: run.kills, got: {}, lost: null };
   }
-  const keep = dead ? .4 + S.up.sacoche * .15 : 1;
+  const keep = dead ? keepShare() : 1;
   const got = {}; for (const o in run.loot) { got[o] = Math.floor(run.loot[o] * keep); S.ore[o] += got[o]; }
   const embers = run.embers + (dead ? 0 : 5);
   S.braises += embers;
@@ -410,7 +439,7 @@ function petUnlocked(k) { return PETS[k].unlock <= S.best; }
 // sauvegarde
 function saveF() { if (!HASWIN || !S) return; try { localStorage.setItem(SAVE_KEY_F, JSON.stringify(Object.assign({}, S, { run: S.run ? Object.assign({}, S.run, { board: serialBoard(S.run.board) }) : null }))); } catch (e) { } }
 function serialBoard(B) { if (!B) return null; const o = Object.assign({}, B); delete o.rng; delete o.ev; return o; }
-function loadF() { if (!HASWIN) return null; try { if (!localStorage.getItem(SAVE_KEY_F) && localStorage.getItem(SAVE_KEY_OLD)) { localStorage.setItem(SAVE_KEY_F, localStorage.getItem(SAVE_KEY_OLD)); localStorage.removeItem(SAVE_KEY_OLD); } const s = JSON.parse(localStorage.getItem(SAVE_KEY_F)); if (!s) return null; const b = newSave(); for (const k in b) if (s[k] === undefined) s[k] = b[k]; for (const k in b.up) if (s.up[k] === undefined) s.up[k] = 0; s.look = Object.assign(defaultLook(), s.look || {}); s.daily = Object.assign(b.daily, s.daily || {}); if (s.run && s.run.board) s.run.board.rng = RNG; return s; } catch (e) { return null; } }
+function loadF() { if (!HASWIN) return null; try { if (!localStorage.getItem(SAVE_KEY_F) && localStorage.getItem(SAVE_KEY_OLD)) { localStorage.setItem(SAVE_KEY_F, localStorage.getItem(SAVE_KEY_OLD)); localStorage.removeItem(SAVE_KEY_OLD); } const s = JSON.parse(localStorage.getItem(SAVE_KEY_F)); if (!s) return null; const b = newSave(); for (const k in b) if (s[k] === undefined) s[k] = b[k]; if (s.run && s.run.board) { const hu = s.run.board.units.find(u => u.kind === "hero"); if (hu) hu.hpMax = Math.max(hu.hp, 6 + ARMOR[s.equip.armor].hp + (s.equip.armor ? QUALITY[s.equip.armorQ].b : 0) + ((s.up || {}).pv || 0) + s.run.boons.filter(x => x === "coeur").length * 2); } for (const k in b.up) if (s.up[k] === undefined) s.up[k] = 0; s.look = Object.assign(defaultLook(), s.look || {}); s.daily = Object.assign(b.daily, s.daily || {}); if (s.run && s.run.board) s.run.board.rng = RNG; return s; } catch (e) { return null; } }
 
 // ── événements entre les étages ──
 const EVENTS = {
@@ -421,7 +450,7 @@ const EVENTS = {
 };
 // après l'étage `done` (jamais juste avant le campement ni après un gardien)
 function eventFor(done, rng = RNG) { if (done < 2 || done % 5 === 0 || done % 5 === 3) return null; return rng.chance(.4) ? rng.pick(Object.keys(EVENTS)) : null; }
-function setRunHp(v) { const run = S.run; run.hp = clamp(v, 1, runHpMax()); const h = hero(run.board); if (h) h.hp = run.hp; }
+function setRunHp(v) { const run = S.run; run.hp = clamp(v, 1, runHpMax()); const h = run.board && hero(run.board); if (h) h.hp = run.hp; }
 function eventChoices(id) {
   const run = S.run, L = run.loot, deep = run.depth > 8;
   const has = c => Object.keys(c).every(o => L[o] >= c[o]);
@@ -441,7 +470,7 @@ function eventChoices(id) {
 function applyEvent(id, k) {
   const run = S.run, B = run.board, ch = eventChoices(id).find(c => c.k === k); if (!ch || !ch.ok) return null;
   if (ch.cost) for (const o in ch.cost) run.loot[o] -= ch.cost[o];
-  const boon = () => { const b = pick(BOON_IDS); takeBoon(b); if (b === "coeur") setRunHp(run.hp); return BOONS[b].n; };
+  const boon = () => { const b = pick(BOON_IDS); takeBoon(b); return BOONS[b].n; };
   if (k === "potion" || k === "fill") { run.potions++; return "Une fiole de plus."; }
   if (k === "boon") return "Faveur : " + boon() + ".";
   if (k === "heal") { setRunHp(runHpMax()); return "Vos plaies se referment."; }
@@ -456,7 +485,7 @@ function achList() {
   const L = [];
   for (const k of Object.keys(MONSTERS)) [1, 10, 50].forEach((n, i) => L.push({ id: `b:${k}:${i}`, g: "best", who: k, n: `${MONSTERS[k].n} : ${n === 1 ? "premier terrassé" : n + " terrassés"}`, cur: () => (S.bestiary || {})[k] || 0, goal: n, r: [5, 15, 40][i] }));
   for (const Bo of BOSSES) [1, 3, 10].forEach((n, i) => L.push({ id: `b:${Bo.id}:${i}`, g: "best", who: Bo.id, n: `${Bo.n} : ${n === 1 ? "vaincu" : "vaincu " + n + " fois"}`, cur: () => (S.bestiary || {})[Bo.id] || 0, goal: n, r: [20, 40, 80][i] }));
-  for (const k of WEAPON_IDS) ["forgée", "palier Argent", "palier Âme"].forEach((t, i) => L.push({ id: `w:${k}:${i}`, g: "arme", who: k, n: `${WEAPONS[k].n} : ${t}`, cur: () => S.weapons[k] ? S.weapons[k].tier + 1 : 0, goal: i + 1, r: [10, 25, 60][i] }));
+  for (const k of WEAPON_IDS) ["forgée", "palier Argent", "palier Âme"].forEach((t, i) => L.push({ id: `w:${k}:${i}`, g: "arme", who: k, n: `${WEAPONS[k].n} : ${t}`, cur: () => { const w = (S.dailyBak || S).weapons[k]; return w ? w.tier + 1 : 0; }, goal: i + 1, r: [10, 25, 60][i] }));
   for (const d of [5, 10, 15, 20, 25, 30, 40, 50]) L.push({ id: `d:${d}`, g: "prof", n: `Atteindre la profondeur ${d}`, cur: () => S.best, goal: d, r: d * 3 });
   return L;
 }

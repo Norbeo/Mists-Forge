@@ -32,23 +32,27 @@ const vpos = v => { const [a, b] = wpos(v.gx, v.gy); return [a + v.off[0], b + v
 function syncVis(B, snap) { for (const u of B.units) { const v = visOf(u); v.tgx = u.x; v.tgy = u.y; if (snap) { v.gx = u.x; v.gy = u.y; } } }
 const scrDir = (dx, dy) => sgn(dx - dy);
 SCREENS.mine = {
-  top: () => { const run = S.run, B = run.board, h = hero(B), mx = runHpMax(); return `${run.daily ? `<span class="pill" style="color:#c49cff">${ico("daily", "#c49cff")}Défi</span>` : ""}<span class="pill">${ico("map", "#e8c878")}<b>${run.depth}</b></span><span class="hearts">${Array.from({ length: mx }, (_, i) => `<i class="${i < h.hp ? "" : "e"}"></i>`).join("")}</span><span class="grow"></span>${oreChips(run.loot)}${MV.lay && MV.lay.narrow ? `<button class="btn ghost icon" data-a="mZoom" title="Zoom">${ico(S.opts.zoom === 0 ? "zoom" : "unzoom")}</button>` : ""}`; },
-  bot: () => { const run = S.run, B = run.board; const hint = MV.hint || defaultHint(B); return `<p class="hint">${hint}</p><div class="row w"><button class="btn ${run.potions ? "" : "off"}" data-a="mPotion">${ico("potion", "#ff6a5a")}Potion ×${run.potions}</button><button class="btn ${B.cleared || B.phase !== "player" ? "off" : ""}" data-a="mEnd">${ico("skip")}Fin du tour</button></div>`; },
+  top: () => { const run = S.run, B = run.board, h = hero(B), mx = runHpMax(); return `${run.daily ? `<span class="pill" style="color:#c49cff">${ico("daily", "#c49cff")}Défi</span>` : ""}<span class="pill">${ico("map", "#e8c878")}<b>${run.depth}</b></span><span class="life ${h.hp <= mx / 3 ? "low" : ""}" role="img" aria-label="${h.hp} points de vie sur ${mx}"><i style="width:${Math.round(100 * Math.max(0, h.hp) / mx)}%"></i><b>${ico("heart", "#ffe0d0")}${Math.max(0, h.hp)}<small>/${mx}</small></b></span><span class="grow"></span><span class="loot">${oreChips(run.loot)}</span><button class="btn ghost icon" data-a="mPause" aria-label="Pause">${ico("pause")}</button>`; },
+  bot: () => { const run = S.run, B = run.board; const hint = MV.hint || defaultHint(B); return `<p class="hint">${hint}</p><div class="row w"><button class="btn ${run.potions && (hero(B).hp < runHpMax() || hero(B).st.web) ? "" : "off"}" data-a="mPotion">${ico("potion", "#ff6a5a")}Potion ×${run.potions}</button><button class="btn ${B.cleared || B.phase !== "player" ? "off" : ""} ${B.phase === "player" && !B.cleared && !canStrike(B) && !canMove(B) ? "call" : ""}" data-a="mEnd">${ico("skip")}Fin du tour</button></div>`; },
   scene: () => drawMine,
   mount: () => { MV.vis = {}; MV.fx = []; MV.txt = []; MV.busy = false; MV.hint = null; mlayout(); syncVis(S.run.board, true); for (const u of S.run.board.units) visOf(u).a = 1; SC.tap = mineTap; SC.long = mineLong; SC.drag = mineDrag; MV.pan = [0, 0]; refreshBars(); musicPlay(S.run.board.boss ? "boss" : "b" + bIdx(S.run.depth)); floorIntro(); },
   resize: () => { mlayout(); syncVis(S.run.board, true); },
 };
+const canMove = B => !hero(B).st.web && B.mv > 0 && reachable(B, hero(B), B.mv).size > 0;
+const canStrike = B => B.atk > 0 && weaponTargets(B, hero(B)).length > 0;
 function defaultHint(B) {
   if (B.cleared) return "Étage nettoyé : touchez <b>l'escalier</b> pour descendre.";
-  if (hero(B).st.web) return "<b>Englué</b> : vous ne pouvez pas bouger ce tour-ci.";
-  if (B.mv > 0 && B.atk > 0) return "Touchez une case pour <b>bouger</b>, un ennemi ou un filon pour <b>frapper</b>.";
-  if (B.atk > 0) return "Vous pouvez encore <b>frapper</b>.";
-  if (B.mv > 0) return "Vous pouvez encore <b>bouger</b>.";
-  return "";
+  const h = hero(B), mv = canMove(B), at = canStrike(B), d = B.phase === "player" ? dangerMap(B).get(key(h.x, h.y)) || 0 : 0;
+  const risk = d ? ` <span class="risk">Ici, vous risquez −${d} PV.</span>` : "";
+  if (h.st.web) return "<b>Englué</b> : impossible de bouger ce tour-ci." + (at ? " Vous pouvez <b>frapper</b>." : "") + risk;
+  if (mv && at) return "<b>Bougez</b> et <b>frappez</b>, dans l'ordre de votre choix." + risk;
+  if (at) return "Vous pouvez encore <b>frapper</b>." + risk;
+  if (mv) return (B.atk > 0 ? "Personne à portée : <b>bougez</b>." : "Vous pouvez encore <b>bouger</b>.") + risk;
+  return "Buvez une <b>potion</b> ou terminez le tour." + risk;
 }
 async function floorIntro() {
   const B = S.run.board;
-  MV.banner = { title: B.boss ? BOSSES.find(b => b.id === foes(B).find(e => e.kind === "boss").boss).n : "Profondeur " + S.run.depth, sub: B.boss ? "Gardien de la mine" : S.run.depth === 1 ? "La mine maudite" : "", t: 0, life: B.boss ? 2 : 1.2 };
+  MV.banner = { title: B.boss ? BOSSES[(B.depth / 5 - 1) % BOSSES.length].n : "Profondeur " + S.run.depth, sub: B.boss ? "Gardien de la mine" : S.run.depth === 1 ? "La mine maudite" : "", t: 0, life: B.boss ? 2 : 1.2 };
   if (S.run.depth === 1 && !S.tuto.mine) { S.tuto.mine = 1; setTimeout(() => toast("Touchez une case lumineuse pour avancer."), 900); }
 }
 // le bloc (mur, filon) dessiné à l'écran contient-il ce point ?
@@ -76,7 +80,7 @@ function tileFromXY(px, py) {
   return blk || g;
 }
 function mineDrag(dx, dy) { const L = MV.lay; if (!L || !L.zoomed) return; MV.pan[0] -= dx * SC.dpr / L.kd; MV.pan[1] -= dy * SC.dpr / L.kd; }
-ACT.mZoom = () => { S.opts.zoom = S.opts.zoom === 0 ? 1 : 0; saveF(); MV.pan = [0, 0]; mlayout(); refreshBars(); };
+ACT.mZoom = () => { S.opts.zoom = S.opts.zoom === 0 ? 1 : 0; saveF(); MV.pan = [0, 0]; mlayout(); ACT.mPause(); };
 async function mineTap(px, py) {
   const B = S.run.board; if (MV.busy || B.phase !== "player") return;
   const g = tileFromXY(px, py); if (!g) return; const [x, y] = g, h = hero(B);
@@ -93,7 +97,10 @@ async function afterAction() {
   const B = S.run.board;
   if (B.descend) return floorDone();
   refreshBars(); saveF(); achCheck();
-  if (B.phase === "player" && !B.cleared && B.mv <= 0 && B.atk <= 0) { await mwait(220); doEndTurn(); }
+  if (B.phase === "dead") return runOver(true);
+  // plus rien à faire : le tour se termine seul, sauf si une potion serait la bienvenue
+  const h = hero(B), thirsty = S.run.potions > 0 && h.hp <= runHpMax() / 2;
+  if (B.phase === "player" && !B.cleared && !canMove(B) && !canStrike(B) && !thirsty) { MV.busy = true; await mwait(220); MV.busy = false; if (S.run && S.run.board === B) doEndTurn(); }
 }
 async function doEndTurn() {
   const B = S.run.board; if (MV.busy || B.phase !== "player" || B.cleared) return;
@@ -109,12 +116,13 @@ function intentText(u) {
   if (u.st.stun) return "Étourdi : il ne fera rien ce tour-ci.";
   if (u.under) return "Sous terre : il va jaillir près de vous.";
   const I = u.intent; if (!I) return u.kind === "foe" && MONSTERS[u.foe].slow && u.n % 2 === 1 ? "Reprend son souffle (il agit un tour sur deux)." : "Se rapproche pour attaquer.";
+  if (I.type === "threat" && u.foe && MONSTERS[u.foe].phase && u.n % 2 === 0) return "Va devenir intangible : il ne frappera pas au prochain tour.";
   const d = I.dmg ? ` (${I.dmg} dégât${I.dmg > 1 ? "s" : ""})` : "";
   return { threat: `Frappe dès qu'il arrive à votre contact${d}. Sa zone de menace est en rouge pâle.`, shot: `Tire en ligne droite${d} sur les cases en rouge.`, web: `Crache une toile${d} : touché, vous ne pourrez plus bouger au tour suivant.`, summon: "Prépare une invocation.", fuse: `Explose dans ${I.fuse} tour${I.fuse > 1 ? "s" : ""}, sur 3×3 cases.`, bomb: `Explose maintenant sur 3×3 cases${d}.`, slam: `Coup de masse sur les cases en rouge${d}.`, burrow: "S'enfouit sous terre.", emerge: `Jaillit sous vos pieds${d} : quittez les cases rouges.`, fire: `Souffle du feu sur les cases en rouge${d}.`, melee: `Frappe tout autour de lui${d}.` }[I.type] || "Prépare un coup.";
 }
 function unitCard(u) {
   const boss = u.kind === "boss", M = boss ? BOSSES.find(b => b.id === u.boss) : MONSTERS[u.foe], art = M.art, id = boss ? u.boss : u.foe, kills = (S.bestiary || {})[id] || 0;
-  const st = [u.st.stun && "étourdi", u.st.mark && "marqué (+1 dégât reçu)", u.st.phased && "intangible", u.st.burn && "brûle", u.phase2 && "enragé", u.under && "sous terre"].filter(Boolean);
+  const st = [u.st.stun && "étourdi", u.st.brace && "inébranlable (ni recul ni étourdissement)", u.st.mark && "marqué (+1 dégât reçu)", u.st.phased && "intangible", u.st.burn && "brûle", u.phase2 && "enragé", u.under && "sous terre"].filter(Boolean);
   sfx("open");
   sheet(`<div class="card-foe"><canvas data-cv="foe:${art}" width="${boss ? 180 : 132}" height="${boss ? 168 : 132}" class="px portrait"></canvas><div class="grow"><h2 style="margin:0">${M.n}</h2><p class="small dim" style="margin:2px 0 8px">${boss ? "Gardien de la mine" : "Profondeur " + (M.from || 1) + " et plus"}${kills ? ` · ${kills} terrassé${kills > 1 ? "s" : ""}` : ""}</p>
     <div class="hpbar"><i style="width:${Math.round(100 * u.hp / u.hpMax)}%"></i><span>${u.hp} / ${u.hpMax} PV</span></div>
@@ -131,7 +139,7 @@ function mineLong(px, py) {
   if (u && u.kind === "hero") return toast(`<b>Le forgeron</b> · ${u.hp}/${runHpMax()} PV · ${heroDmg(S.run)} dégâts · ${WEAPONS[S.equip.wpn].n}`);
   tileInfo(g[0], g[1]);
 }
-ACT.mPotion = async () => { const B = S.run.board; if (MV.busy) return; const ev = usePotion(B); if (!ev) return; MV.busy = true; sfx("heal"); await play(ev); MV.busy = false; refreshBars(); saveF(); };
+ACT.mPotion = async () => { const B = S.run.board; if (MV.busy) return; const ev = usePotion(B); if (!ev) return; MV.busy = true; await play(ev); MV.busy = false; afterAction(); };
 // ── animations ──
 const ORE_TXT = { fer: "Fer", argent: "Argent", ame: "Âme" };
 function pop(x, y, text, col, big) { MV.txt.push({ x, y, text, col, big, t: 0, life: big ? 1.4 : 1 }); }
@@ -171,6 +179,7 @@ async function play(ev) {
       case "potion": sfx("heal"); break;
       case "block": if (v) { pop(P[0], P[1] - 32, "Bloqué", "#a0c8ff", true); sfx("forge"); await mwait(120); } break;
       case "stun": if (v) pop(P[0], P[1] - 36, "Étourdi", "#ffd84a"); break;
+      case "brace": if (v) { pop(P[0], P[1] - 36, "Inébranlable", "#a0c8ff"); sfx("heavy"); await mwait(120); } break;
       case "web": if (v) pop(P[0], P[1] - 36, "Englué", "#e8e8e0", true); break;
       case "phase": if (v) pop(P[0], P[1] - 32, "Intangible", "#a0c0ff"); break;
       case "spawn": if (v) { v.a = 0; sparks(P[0], P[1] - 8, "#9a6aff", 14, 35); sfx("dark"); await mwait(150); } break;
@@ -193,15 +202,21 @@ async function floorDone() {
   MV.busy = true; sfx("door");
   MV.banner = { title: "Plus bas…", sub: "", t: 0, life: .9 }; await mwait(650);
   let rune = null; if (wasBoss) rune = bossReward();
-  nextFloor(); saveF();
-  if (wasBoss) {
-    const R = rune ? RUNES[rune] : null;
-    sheet(`<div class="center"><div class="big">Gardien vaincu</div><p class="lore">La mine tremble. Un passage s'ouvre vers la profondeur ${run.depth}.</p>${R ? `<div class="item on" style="text-align:left">${ico(R.ic, "#c49cff", 34)}<div class="grow"><h3 style="margin:0">${R.n}</h3><p class="small dim">${R.d} (à graver à la forge)</p></div></div>` : ""}<p>Remonter maintenant, c'est garder <b>tout</b> votre minerai. Continuer, c'est risquer d'en perdre.</p><div class="row w"><button class="btn" data-a="goUp">${ico("up")}Remonter</button><button class="btn main" data-a="goOn">Continuer</button></div></div>`, { close: false });
-    return;
+  nextFloor();
+  const evk = wasBoss ? null : eventFor(depth);
+  run.stage = wasBoss ? { k: "gate", rune } : evk ? { k: "event", id: evk } : (run.depth - 1) % 5 === 3 ? campStage() : null;
+  saveF(); showStage();
+}
+// ce qui attend entre deux étages (passage, événement, campement) : enregistré, donc retrouvé si on ferme le jeu
+function campStage() { return { k: "camp", ch: campChoices() }; }
+function showStage() {
+  const run = S.run, st = run.stage; if (!st) return enterFloor();
+  if (st.k === "event") return showEvent(st.id);
+  if (st.k === "camp") return camp();
+  {
+    const R = st.rune ? RUNES[st.rune] : null;
+    sheet(`<div class="center"><div class="big">Gardien vaincu</div><p class="lore">La mine tremble. Un passage s'ouvre vers la profondeur ${run.depth}.</p>${R ? `<div class="item on" style="text-align:left">${ico(R.ic, "#c49cff", 34)}<div class="grow"><h3 style="margin:0">${R.n}</h3><p class="small dim">${R.d} (à graver à la forge)</p></div></div>` : ""}<p>${run.daily ? "Votre score est acquis. Continuer ne peut que l'augmenter." : `Remonter maintenant, c'est garder <b>tout</b> votre minerai. Tomber plus bas, c'est en perdre ${Math.round((1 - keepShare()) * 100)} %.`}</p>${run.daily ? "" : `<div class="row" style="justify-content:center;margin:8px 0">${oreChips(run.loot, true)}</div>`}<div class="row w"><button class="btn" data-a="goUp">${ico("up")}Remonter</button><button class="btn main" data-a="goOn">Continuer</button></div></div>`, { close: false });
   }
-  const evk = eventFor(depth); if (evk) return showEvent(evk);
-  if ((run.depth - 1) % 5 === 3) return camp();
-  enterFloor();
 }
 // ── événements entre les étages ──
 const lootCost = c => `<span class="cost">${Object.keys(c).map(k => `<span class="${S.run.loot[k] >= c[k] ? "" : "no"}" style="color:${S.run.loot[k] >= c[k] ? ORES[k].c : ""}">${ico(ORES[k].ic, ORES[k].c)}${c[k]}</span>`).join("")}</span>`;
@@ -209,16 +224,16 @@ function showEvent(id) {
   const E = EVENTS[id]; sfx(id === "autel" ? "dark" : id === "source" ? "holy" : "open");
   sheet(`<h2 class="center">${ico(E.ic, "#ffb060")} ${E.n}</h2><p class="center lore">${E.d}</p>${eventChoices(id).map(c => `<button class="btn ghost boon ${c.ok ? "" : "off"}" data-a="evc" data-v="${id}:${c.k}"><b>${c.n}</b>${c.d}${c.cost ? " · " + lootCost(c.cost) : ""}</button>`).join("")}<p class="small dim center">Le minerai se paie sur celui de la descente.</p>`, { close: false });
 }
-ACT.evc = v => { const [id, k] = v.split(":"), msg = applyEvent(id, k); if (msg == null) return; saveF(); refreshBars(); sfx(k === "leave" ? "click" : "buff");
+ACT.evc = v => { const [id, k] = v.split(":"), msg = applyEvent(id, k); if (msg == null) return; S.run.stage = (S.run.depth - 1) % 5 === 3 ? campStage() : null; saveF(); refreshBars(); sfx(k === "leave" ? "click" : "buff");
   if (k === "leave") return afterEvent();
   sheet(`<h2 class="center">${EVENTS[id].n}</h2><p class="center lore">${msg}</p><div class="center"><button class="btn main" data-a="evDone" style="min-width:220px">Continuer</button></div>`, { close: false }); };
 ACT.evDone = () => afterEvent();
-function afterEvent() { if ((S.run.depth - 1) % 5 === 3) return camp(); enterFloor(); }
-function enterFloor() { MV.busy = false; closeSheet(); go("mine"); }
+function afterEvent() { showStage(); }
+function enterFloor() { S.run.stage = null; saveF(); MV.busy = false; closeSheet(); go("mine"); }
 ACT.goUp = () => { closeSheet(); runOver(false); };
-ACT.goOn = () => camp();
+ACT.goOn = () => { S.run.stage = campStage(); saveF(); camp(); };
 function camp() {
-  const ch = campChoices(); S.run.hp = Math.min(runHpMax(), S.run.hp + 2); saveF();
+  const st = S.run.stage, ch = st.ch; if (!st.rested) { st.rested = 1; campHeal(); saveF(); refreshBars(); }
   sheet(`<h2 class="center">${ico("camp", "#ff9a3a")} Campement</h2><p class="center lore">Un feu de mineur, encore tiède. Vous reprenez 2 PV. Une faveur vous attend :</p>${ch.map(k => `<button class="btn ghost boon" data-a="boon" data-v="${k}">${ico(BOONS[k].ic, "#ffb060")} <b>${BOONS[k].n}</b>${BOONS[k].d}</button>`).join("")}`, { close: false });
 }
 ACT.boon = k => { takeBoon(k); saveF(); sfx("buff"); enterFloor(); };
@@ -232,6 +247,19 @@ SCREENS.result = {
   mount: r => { sfx(r.dead ? "lose" : "win"); musicPlay("bastion"); achCheck(); },
 };
 ACT.toForge = () => go("forge");
+// ── pause : équipement et faveurs de la descente, options, abandon ──
+ACT.mPause = () => {
+  const run = S.run; if (!run) return; const W = WEAPONS[S.equip.wpn], w = S.weapons[S.equip.wpn], R = S.equip.rune ? RUNES[S.equip.rune] : null;
+  const n = {}; for (const b of run.boons) n[b] = (n[b] || 0) + 1;
+  const line = (ic, name, d, col = "#ffb060") => `<div class="fav">${ico(ic, col, 24)}<div class="grow"><b>${name}</b><span>${d}</span></div></div>`;
+  sheet(`<h2>Pause</h2><p class="center small dim">Profondeur ${run.depth} · ${run.kills} monstre${run.kills > 1 ? "s" : ""} terrassé${run.kills > 1 ? "s" : ""}</p>
+    ${line(W.ic, `${W.n} · ${TIERS[w.tier].n}`, `${heroDmg(run)} dégâts. ${W.d}`)}${R ? line(R.ic, R.n, R.d, "#c49cff") : ""}
+    ${Object.keys(n).length ? `<h3>Faveurs</h3>${Object.keys(n).map(k => line(BOONS[k].ic, BOONS[k].n + (n[k] > 1 ? ` ×${n[k]}` : ""), BOONS[k].d)).join("")}` : `<p class="small dim center">Aucune faveur pour l'instant : la première vous attend au campement.</p>`}
+    <h3>Options</h3>${optRows()}${MV.lay && MV.lay.narrow ? optRow("Vue rapprochée", S.opts.zoom !== 0, "mZoom") : ""}
+    <div class="row w" style="margin:14px auto 0"><button class="btn ghost" style="color:var(--bad)" data-a="mQuit">Abandonner</button><button class="btn" data-a="close">Reprendre</button></div>`);
+};
+ACT.mQuit = () => sheet(`<h2>Abandonner ?</h2><p class="center">${S.run.daily ? "Votre score du défi sera compté tel quel." : `La descente s'arrête ici, comme si vous étiez tombé : vous ne gardez que ${Math.round(keepShare() * 100)} % du minerai.`}</p><div class="row w" style="margin:14px auto 0"><button class="btn" data-a="mPause">Retour</button><button class="btn ghost" style="color:var(--bad)" data-a="mQuitYes">Abandonner</button></div>`);
+ACT.mQuitYes = () => { if (MV.busy || !S.run) return; closeSheet(); runOver(true); };
 // ── dessin de la mine : monde en pixels, losanges iso, tri par profondeur ──
 function unitSprite(u, v) {
   const strike = v.pose === "strike";
@@ -266,11 +294,15 @@ function drawMine(x, t, dt) {
   // 2) aides de jeu sur le sol
   const playing = B.phase === "player" && !MV.busy;
   const threat = !B.cleared ? threatMap(B) : new Map();
-  for (const [k2] of threat) { const [gx, gy] = k2.split(",").map(Number); if (solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); diaVec(x, "#ff3c1e", "inner", px, py, .2); }
+  for (const [k2] of threat) { const [gx, gy] = k2.split(",").map(Number); if (solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); diaVec(x, "#ff3c1e", "inner", px, py, .15); }
   for (const e of foes(B)) if (e.intent && e.intent.tiles) for (const [gx, gy] of e.intent.tiles) { if (!inB(gx, gy) || solid(tileAt(B, gx, gy))) continue; const [px, py] = wpos(gx, gy); diaVec(x, "#ff2a14", "inner", px, py, .3 + pulse * .25); diaVec(x, "#ff6a4a", "edge", px, py, .7); }
   if (B.rocks) for (const [gx, gy] of B.rocks) { const [px, py] = wpos(gx, gy); diaVec(x, "#000000", "inner", px, py, .35 + pulse * .2); drawIcon(x, "boom", px, py, .3, "rgba(255,180,120,.9)", 1); }
   if (playing && h) {
-    if (!h.st.web && !B.cleared) for (const [k2] of reachable(B, h, B.mv)) { const [gx, gy] = k2.split(",").map(Number), [px, py] = wpos(gx, gy); diaVec(x, "#ffd27a", "dot", px, py, .55 + pulse * .3); diaVec(x, "#ffd27a", "edge", px, py, .14); }
+    // cases accessibles : point doré si l'on y est à l'abri, chiffre rouge = PV risqués en y finissant le tour
+    if (!h.st.web && !B.cleared) { const dg = dangerMap(B); for (const [k2] of reachable(B, h, B.mv)) { const [gx, gy] = k2.split(",").map(Number), [px, py] = wpos(gx, gy), d = dg.get(k2) || 0;
+      if (d) { x.save(); x.globalAlpha = .75 + pulse * .25; x.font = `700 7.5px ${PIXFONT}`; x.textAlign = "center"; x.lineWidth = 2; x.lineJoin = "round"; x.strokeStyle = "#120402"; x.strokeText("−" + d, px, py + 2.6); x.fillStyle = "#ff9a80"; x.fillText("−" + d, px, py + 2.6); x.restore(); }
+      else diaVec(x, "#ffd27a", "dot", px, py, .55 + pulse * .3);
+      diaVec(x, "#ffd27a", "edge", px, py, d ? .3 : .4); } }
     if (B.atk > 0) for (const tg of weaponTargets(B, h)) { const [px, py] = wpos(tg.x, tg.y); diaVec(x, "#ff9a3a", "corner", px, py - (solid(tileAt(B, tg.x, tg.y)) ? HW : 0), .7 + pulse * .3); }
   }
   if (B.cleared && B.stairs) { const [px, py] = wpos(B.stairs[0], B.stairs[1]); diaVec(x, "#ffd27a", "edge", px, py, .5 + pulse * .5); }
@@ -373,8 +405,8 @@ function drawUnit(x, u, v, t, dt) {
     x.restore(); }
   if (u.side === "e") {
     const top = topY;
-    let tag = null; if (u.st.stun) tag = ["stun", "#ffd84a"]; else if (u.kind === "foe" && u.foe === "gelee") tag = [String(u.fuse), "#c8f04a"]; else if (u.intent && u.intent.type === "summon") tag = ["skull", "#c49cff"]; else if (u.st.mark) tag = ["mark", "#ff5a5a"];
-    const showD = u.intent && u.intent.dmg && (u.intent.tiles || u.intent.type === "threat");
+    let tag = null; if (u.st.stun) tag = ["stun", "#ffd84a"]; else if (u.st.brace) tag = ["shield", "#a0c8ff"]; else if (u.kind === "foe" && u.foe === "gelee") tag = [String(u.fuse), "#c8f04a"]; else if (u.intent && u.intent.type === "summon") tag = ["skull", "#c49cff"]; else if (u.st.mark) tag = ["mark", "#ff5a5a"];
+    const showD = u.intent && u.intent.dmg && (u.intent.tiles || (u.intent.type === "threat" && !(u.foe && MONSTERS[u.foe].phase && u.n % 2 === 0)));
     if (showD || tag) {
       x.save(); x.setTransform(SC.dpr, 0, 0, SC.dpr, 0, 0); const [cx2, cy2] = toCss(px, top - 3), fs = Math.max(11, MV.lay.kd / SC.dpr * 5);
       x.textAlign = "center"; x.font = `700 ${Math.round(fs)}px ${PIXFONT}`; x.lineWidth = 3; x.strokeStyle = "#000";

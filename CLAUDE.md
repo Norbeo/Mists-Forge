@@ -30,7 +30,7 @@ Pixel art sombre **dessiné par le code** (rien de Couronne de Cendres) : petits
 - Racine = jeu publié (GitHub Pages) : https://norbeo.github.io/Crucible/
 - `source/src/` : 00 util · 01 données · 02 règles (testables sous node) · 10–13 pixel art (moteur, forgeron, monstres, monde iso) · 20–21 son et icônes · 30 interface/forge · 31 mine · 39 démarrage.
 - `source/build.sh` → `index.html` (aperçu) et `dist/` (à copier à la racine pour publier).
-- `source/test/sim.js` : bots (`node test/sim.js 10 25 3`) — erreurs, équilibrage, record moyen.
+- `source/test/sim.js` : bots (`node test/sim.js 10 25 3`) — erreurs, équilibrage, record moyen. `source/test/rules.js` : points de règles précis (`node test/rules.js`).
 - Sauvegarde : localStorage `crucible-v1` (l'ancienne clé est reprise une fois au chargement, `SAVE_KEY_OLD`).
 
 ## Commits
@@ -53,3 +53,10 @@ Auteur `Norbeo`, terminer par : Co-Authored-By: Claude Opus 5.5 <noreply@anthrop
 - Fenêtres restylées (cadre fer/laiton `.orn`, ✕ `.x`) ; paysage téléphone : `body.side` (boutons à droite).
 - Sons : enclume enregistrée (`forge`) jouée à chaque frappe de la forge animée et du mini-jeu.
 - 11 déc. : lance peinte (page 28, MAHdXyYJN10). Restent 5 armes : hache, arbalete, faux, fleau, espadon. Hache peinte (page 29, MAHdX290o7k) , arbalète peinte (page 30, MAHdayOXZj0, « antique hunting crossbow, museum artifact », passe le filtre) , faux peinte (page 31, MAHdbI2WdYo, « antique harvester's scythe, farming tool »), fléau peint (page 32, MAHdb3m6t78, « antique grain-threshing flail »), lame runique peinte (page 33, MAHdcJKQO3A, « antique ceremonial longsword, museum artifact ») : LES 7 ARMES SONT PEINTES, tout le jeu est peint. Jauges de PV forgées (cadre + liseré laiton + crans + trace blanche du dégât, `v.hpShow`), respiration/balancement des monstres et du forgeron au repos, fondu noir à braises entre écrans (`fadeVeil`, `#veil`), mort de gardien (secousse, vagues de cendres, « Gardien vaincu », effacement lent en gris), arme peinte dans la liste de la forge (`.wpnc`). Musique enregistrée : Kenney « Music Loops » (CC0, LFS via media.githubusercontent.com) assombries → `music/forge|mine_a|mine_b|mine_c.mp3` (`TRACK_OF`, `trackPlay` dans 20_audio ; la nappe synthétique se tait, l'ambiance reste).
+
+## 24 déc. 2026 — passe de finition
+- `run.stage` (gate / event / camp) garde dans la sauvegarde ce qui attend entre deux étages ; `showStage()` l'affiche, `resumeRun()` le retrouve. L'étage suivant est déjà généré à ce moment : toute faveur ou soin passe par `takeBoon` / `setRunHp` / `campHeal`, qui mettent aussi le plateau à jour.
+- `phase = "dead"` aussi pendant le tour du joueur (`heroFell`). Gardien repoussé ou étourdi : `st.brace`, il résiste au tour suivant.
+- `dangerMap` : PV risqués par case, affichés en rouge sur les cases accessibles ; point doré = case sûre.
+- Barre de vie chiffrée (`.life`) à la place des cœurs, menu pause (`mPause` : équipement, faveurs, options, abandon), choix du départ avec l'ascenseur (`startDepths`), clavier (Espace, P, Échap).
+- `GAME_URL` suit l'adresse réelle du site : le dépôt s'appelle encore Mists-Forge, le lien /Crucible/ ne marchera qu'une fois le dépôt renommé.

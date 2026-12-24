@@ -141,4 +141,6 @@ function musicPlay(kind) {
   };
   tick(); SND.mTimer = setInterval(tick, 1500);
 }
+// appli en arrière-plan : on coupe le son, et on le reprend au retour
+function audioSleep(off) { if (!SND.ctx) return; try { if (off) SND.ctx.suspend(); else SND.ctx.resume(); } catch (e) { } }
 function musicMute(on) { if (SND.ctx) SND.music.gain.setTargetAtTime(on ? .32 : 0, SND.ctx.currentTime, .3); }
